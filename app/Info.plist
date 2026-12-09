@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.touchbarlayers.app</string>
+  <key>CFBundleName</key><string>TouchBar Layers</string>
+  <key>CFBundleExecutable</key><string>TouchBarLayers</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocationUsageDescription</key><string>Чтобы показывать погоду там, где вы сейчас находитесь. Координаты округляются примерно до 10 км и не покидают Мак, кроме запроса погоды.</string>
+</dict>
+</plist>

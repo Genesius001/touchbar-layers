@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Шаблон: пути подставляет scripts/install.sh. Раз в 10 минут проверяет лимиты Claude. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.touchbarlayers.claude-probe</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>__DIR__/scripts/claude-probe.py</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>StartInterval</key><integer>600</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardOutPath</key><string>__HOME__/Library/Logs/touchbar-layers-claude-probe.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/touchbar-layers-claude-probe.log</string>
+</dict>
+</plist>

@@ -1,0 +1,232 @@
+{
+  "defaultProfile": "ai",
+  "profiles": [
+    {
+      "id": "ai",
+      "name": "AI",
+      "items": [
+        {
+          "type": "appIcon",
+          "app": "/Applications/ChatGPT.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/ChatGPT.app"
+          },
+          "width": 36
+        },
+        {
+          "type": "quota",
+          "provider": "codex",
+          "onTap": {
+            "action": "openURL",
+            "url": "codex://"
+          },
+          "onLongPress": {
+            "action": "refreshQuota"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Claude.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Claude.app"
+          },
+          "width": 36
+        },
+        {
+          "type": "quota",
+          "provider": "claude",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Claude.app"
+          },
+          "onLongPress": {
+            "action": "refreshQuota"
+          }
+        }
+      ],
+      "fnTitle": "🤖 AI"
+    },
+    {
+      "id": "monitor",
+      "name": "Status",
+      "items": [
+        {
+          "type": "value",
+          "label": "BTC",
+          "source": "btcUsd",
+          "format": "btc"
+        },
+        {
+          "type": "value",
+          "label": "USD/RUB",
+          "source": "usdRub",
+          "format": "rate"
+        },
+        {
+          "type": "value",
+          "label": "USD/THB",
+          "source": "usdThb",
+          "format": "rate"
+        },
+        {
+          "type": "flexibleSpace"
+        },
+        {
+          "type": "vpn"
+        },
+        {
+          "type": "disk"
+        },
+        {
+          "type": "battery"
+        },
+        {
+          "type": "flexibleSpace"
+        },
+        {
+          "type": "value",
+          "label": "",
+          "source": "tempC",
+          "format": "temp",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Weather.app"
+          }
+        },
+        {
+          "type": "weatherIcon",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Weather.app"
+          }
+        },
+        {
+          "type": "clock"
+        }
+      ],
+      "fnTitle": "📊 Status"
+    },
+    {
+      "id": "system",
+      "name": "System Controls",
+      "native": true,
+      "systemMode": "fullControlStrip",
+      "fnTitle": "⚙️ System Controls"
+    },
+    {
+      "id": "native",
+      "name": "Native",
+      "native": true,
+      "systemMode": "app",
+      "fnTitle": "📱 Native"
+    },
+    {
+      "id": "workspace",
+      "name": "Apps",
+      "items": [
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Mail.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Mail.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Telegram.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Telegram.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/WhatsApp.localized/WhatsApp.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/WhatsApp.localized/WhatsApp.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/ChatGPT.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/ChatGPT.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Claude.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Claude.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Utilities/Terminal.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Utilities/Terminal.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Calendar.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Calendar.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Reminders.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Reminders.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Notes.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Notes.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Google Chrome.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Google Chrome.app"
+          },
+          "width": 64
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Safari.app",
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Safari.app"
+          },
+          "width": 64
+        }
+      ],
+      "fnTitle": "📅 Apps"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Шаблон: пути подставляет scripts/install.sh. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.touchbarlayers.quota</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>__NODE__</string>
+    <string>__DIR__/ai-quota.mjs</string>
+    <string>--daemon</string>
+    <string>--interval</string>
+    <string>300</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>60</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>StandardErrorPath</key><string>__HOME__/Library/Logs/touchbar-layers-quota.log</string>
+</dict>
+</plist>
