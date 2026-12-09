@@ -2,9 +2,12 @@
 
 English · [Русский](README.ru.md)
 
-**Switchable layouts for the MacBook Pro Touch Bar, with your Codex and Claude usage limits always in view.**
+### Your ChatGPT Codex and Claude limits, live on your MacBook's Touch Bar.
 
-Hold <kbd>Fn</kbd>, pick a layer, and the Touch Bar becomes a live AI‑quota meter, a status strip, an app dock, or the stock macOS controls. No paid tools, no third‑party servers, no Keychain access.
+Finally a good use for the Touch Bar: see how much of your Codex and Claude subscription is left and when it resets, at a glance, without opening a single settings page.
+Hold <kbd>Fn</kbd> to flip to a few more handy layers: a status strip, an app dock, or the stock macOS controls.
+
+Free and open source. No paid tools, no Keychain access, no tokens touched.
 
 ![AI layer: Codex and Claude remaining limits](docs/screens/ai.png)
 
@@ -14,7 +17,14 @@ Hold <kbd>Fn</kbd>, pick a layer, and the Touch Bar becomes a live AI‑quota me
 
 If you live in Codex and Claude Code, the question you ask most often is *"how much do I have left, and when does it reset?"* The answer is buried in settings pages. TouchBar Layers puts it on the one screen that is always visible and otherwise mostly idle.
 
-## Layers
+## The main layer: AI limits
+
+- **Every window** each provider reports: Claude 5‑hour and weekly, Codex weekly (and 5‑hour on plans that have it).
+- **Percent left**, never "used", with a bar and the time until the window resets.
+- **Colour by state** and a **stale marker** when data is old, so the numbers never lie.
+- Tap a logo to open ChatGPT or Claude; long‑press a tile to refresh now.
+
+## More layers
 
 | Fn button | What the Touch Bar shows |
 |---|---|
@@ -66,10 +76,11 @@ cd touchbar-layers
 Then, once:
 
 1. **Enable the Fn buttons.** System Settings → General → Login Items & Extensions → Extensions → Quick Actions → **Touch Bar**, tick the five buttons. macOS does not allow apps to do this for you.
-2. **Sign in to Claude Code** (only for Claude limits): run `~/.local/bin/claude` in Terminal and log in with your Claude subscription.
-3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to ~11 km and stay on your Mac. You can turn this off in `settings.json`.
+   The installer registers the buttons itself, but macOS still requires this one manual tick for buttons it has not seen before. If a button is missing from the Fn menu, this is the place to check.
+2. **Sign in to Claude Code** (only for Claude limits): run `~/.local/bin/claude` in Terminal and log in with your Claude subscription. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
+3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. To avoid sending any location, set `"location": {"auto": false}` and a fixed city in `settings.json`.
 
-Running `install.sh` again updates everything in place and keeps your Fn checkboxes as long as the button titles stay the same.
+Running `install.sh` again updates everything in place. It keeps your own `profiles.json` and `settings.json` and your Fn checkboxes (as long as the button titles stay the same). Use `./scripts/install.sh --reset-profiles` to go back to the default layout.
 
 ## Uninstall
 
@@ -78,7 +89,7 @@ Running `install.sh` again updates everything in place and keeps your Fn checkbo
 ./scripts/uninstall.sh             # remove everything
 ```
 
-Rollback restores your original Touch Bar and Fn settings (saved on first install), removes the Fn buttons, background agents, the app, its settings, cache and logs, the Claude Code status line hook and the `claude` shim. It does not touch Node.js, your Claude Code sign‑in, or the location permission (System Settings → Privacy & Security → Location Services).
+Rollback restores your original Touch Bar and Fn settings (saved on first install), removes only the Fn buttons this project created (tracked in `quick-actions.json`), background agents, the app, its settings, cache and logs, the Claude Code status line hook and the `claude` shim. It does not touch Node.js, your Claude Code sign‑in, or the location permission (System Settings → Privacy & Security → Location Services).
 
 ## How it works
 
@@ -112,8 +123,9 @@ Re‑run `install.sh` after editing the copies in `config/`, or edit the install
 ## Privacy and costs, honestly
 
 - **Keychain is never touched.** Earlier designs read the Claude OAuth token; this project deliberately does not.
-- **Claude checks spend a tiny bit of your limit.** About 144 one‑letter requests a day to the smallest model. Change `StartInterval` in `com.touchbarlayers.claude-probe.plist` to check less often.
-- **Only official endpoints and local CLIs** for Codex and Claude. Market and weather data come from the public free APIs listed above.
+- **Claude checks use your subscription.** Every check is a real one‑letter request to the smallest model, about 144 a day, which costs a tiny part of your Claude limit. Change `StartInterval` in `com.touchbarlayers.claude-probe.plist` to check less often, or remove that agent to turn Claude checks off.
+- **Only official endpoints and local CLIs** for Codex and Claude.
+- **Weather location leaves your Mac in rounded form.** With automatic location on (the default), coordinates rounded to 0.1° are sent to Open‑Meteo. Market data requests (Coinbase, open.er-api.com) contain no personal data.
 - Caches are written with mode `0600` and contain only percentages, reset times and public prices.
 
 ## Caveats
@@ -127,7 +139,7 @@ Re‑run `install.sh` after editing the copies in `config/`, or edit the install
 ## Development
 
 ```bash
-~/.local/node/bin/node --test test/          # unit tests for the data layer
+~/.local/node/bin/node --test test/*.test.mjs   # unit tests for the data layer (Node 18+)
 ./scripts/build-app.sh                       # build the Swift app into build/
 ~/.local/node/bin/node ai-quota.mjs --once   # one collection pass, prints a summary
 ```

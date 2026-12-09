@@ -47,21 +47,22 @@ say "удаляю кнопки меню Fn"
 TITLES=()
 for wf in "$HOME/Library/Services"/*.workflow; do
   [ -e "$wf" ] || continue
-  if grep -q "tbl-switch.sh" "$wf/Contents/document.wflow" 2>/dev/null; then
+  if grep -q "touchbar-layers/bin/tbl-switch.sh" "$wf/Contents/document.wflow" 2>/dev/null; then
     TITLES+=("$(/usr/bin/plutil -extract NSServices.0.NSMenuItem.default raw "$wf/Contents/Info.plist" 2>/dev/null)")
     do_ "rm -rf '$wf'"
   fi
 done
-# Записи о кнопках в списке служб macOS: наши текущие и старые с приставкой «TB ».
-DRYFLAG=$DRY /usr/bin/python3 -I - "${TITLES[@]}" <<'PY'
+# Записи о кнопках в списке служб macOS: только точные названия наших кнопок (текущие и из списка quick-actions.json).
+DRYFLAG=$DRY MANIFEST="$SUPPORT/quick-actions.json" /usr/bin/python3 -I - "${TITLES[@]}" <<'PY'
 import os, plistlib, subprocess, sys
-import re
-strip = lambda t: re.sub('[\u200b\u200c\u2060-\u2064]', '', t)
-titles = {strip(t) for t in sys.argv[1:]}
+import json
+titles = set(t for t in sys.argv[1:] if t)
+try: titles |= set(json.load(open(os.environ['MANIFEST'])).get('titles', []))
+except Exception: pass
 raw = subprocess.run(['defaults', 'export', 'pbs', '-'], capture_output=True).stdout
 d = plistlib.loads(raw); st = d.get('NSServicesStatus', {})
 mid = lambda k: k[len('(null) - '):-len(' - runWorkflowAsService')]
-gone = [k for k in st if k.startswith('(null) - ') and k.endswith(' - runWorkflowAsService') and (strip(mid(k)) in titles or mid(k).startswith('TB '))]
+gone = [k for k in st if k.startswith('(null) - ') and k.endswith(' - runWorkflowAsService') and mid(k) in titles]
 if os.environ.get('DRYFLAG') == '1':
     print('  [пробно] убрать из списка служб записей:', len(gone))
 else:

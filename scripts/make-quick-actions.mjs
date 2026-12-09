@@ -4,6 +4,7 @@
 //
 //   node scripts/make-quick-actions.mjs            создать/обновить
 //   node scripts/make-quick-actions.mjs --remove   удалить
+//   --reset-profiles   заменить свою раскладку пользователя (profiles.json) стандартной из config/
 //
 // Пишет только в ~/Library/Services и ~/Library/Application Support/touchbar-layers.
 
@@ -25,6 +26,9 @@ const HOME = os.homedir();
 const SERVICES = path.join(HOME, 'Library/Services');
 const SUPPORT = path.join(HOME, 'Library/Application Support/touchbar-layers');
 const SWITCH = path.join(SUPPORT, 'bin/tbl-switch.sh');
+const USER_PROFILES = path.join(SUPPORT, 'profiles.json');
+// Все названия кнопок, которые мы когда-либо регистрировали: по нему uninstall убирает только свои записи.
+const MANIFEST = path.join(SUPPORT, 'quick-actions.json');
 const PREFIX = 'TB ';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -118,7 +122,14 @@ const COLORS = ['systemGrayColor', 'systemGreenColor', 'systemBlueColor', 'syste
 
 async function main() {
   const remove = process.argv.includes('--remove');
-  const cfg = JSON.parse(await fs.readFile(path.join(ROOT, 'config/profiles.json'), 'utf8'));
+  // Раскладку пользователя не затираем: стандартную из config/ кладём, только если своей ещё нет (или по --reset-profiles).
+  await fs.mkdir(SUPPORT, { recursive: true });
+  const haveUser = await fs.access(USER_PROFILES).then(() => true, () => false);
+  if (!remove && (!haveUser || process.argv.includes('--reset-profiles'))) {
+    await fs.copyFile(path.join(ROOT, 'config/profiles.json'), USER_PROFILES);
+  }
+  const cfgFile = (await fs.access(USER_PROFILES).then(() => true, () => false)) ? USER_PROFILES : path.join(ROOT, 'config/profiles.json');
+  const cfg = JSON.parse(await fs.readFile(cfgFile, 'utf8'));
 
   // Удаляем только быстрые действия профилей, которых больше нет в конфиге.
   // Существующие не пересоздаём: при пересоздании macOS сбрасывает их галочки на Touch Bar (проверено 2026-12-09).
@@ -131,14 +142,13 @@ async function main() {
     if (!f.endsWith('.workflow') || wanted.has(f)) continue;
     // Наши быстрые действия узнаём по содержимому: они вызывают tbl-switch.sh.
     const wf = await fs.readFile(path.join(SERVICES, f, 'Contents/document.wflow'), 'utf8').catch(() => '');
-    if (wf.includes('tbl-switch.sh')) await fs.rm(path.join(SERVICES, f), { recursive: true, force: true });
+    if (wf.includes('touchbar-layers/bin/tbl-switch.sh')) await fs.rm(path.join(SERVICES, f), { recursive: true, force: true });
   }
   if (remove) { flush(); console.log('removed'); return; }
 
   await fs.mkdir(path.dirname(SWITCH), { recursive: true });
   await fs.copyFile(path.join(ROOT, 'scripts/tbl-switch.sh'), SWITCH);
   await fs.chmod(SWITCH, 0o755);
-  await fs.copyFile(path.join(ROOT, 'config/profiles.json'), path.join(SUPPORT, 'profiles.json'));
 
   await fs.mkdir(SERVICES, { recursive: true });
   const made = [];
@@ -159,6 +169,9 @@ async function main() {
   }
   // Новые быстрые действия по умолчанию не показываются на Touch Bar: включаем явно.
   // Формат записи — ровно как пишет панель настроек (проверено 2026-12-09). С ключами enabled_*=0 Touch Bar их не показывал.
+  const known = JSON.parse(await fs.readFile(MANIFEST, 'utf8').catch(() => '{"titles":[]}')).titles ?? [];
+  const titles = [...new Set([...known, ...cfg.profiles.map(titleOf)])];
+  if (titles.length !== known.length) await fs.writeFile(MANIFEST, JSON.stringify({ titles }, null, 2));
   if (!made.length) { console.log('no changes'); return; }
   for (const title of made) {
     execFileSync('/usr/bin/defaults', ['write', 'pbs', 'NSServicesStatus', '-dict-add', `"(null) - ${title} - runWorkflowAsService"`,

@@ -2,7 +2,8 @@
 # Установка TouchBar Layers. Повторный запуск безопасен: обновляет файлы, галочки в настройках не сбрасывает,
 # если названия кнопок Fn не менялись.
 #
-#   ./scripts/install.sh            установить или обновить
+#   ./scripts/install.sh                    установить или обновить (свою раскладку profiles.json не трогает)
+#   ./scripts/install.sh --reset-profiles   заодно вернуть стандартную раскладку из config/
 #
 # Что ставится (всё только в домашней папке пользователя):
 #   ~/Library/Application Support/touchbar-layers/   приложение, рабочая копия сборщика, настройки, резервная копия настроек Fn
@@ -50,6 +51,9 @@ cp "$ROOT/scripts/claude-statusline.mjs" "$SUPPORT/bin/"
 [ -f "$SUPPORT/settings.json" ] || cp "$ROOT/config/settings.json" "$SUPPORT/settings.json"
 
 # 4. Останавливаем старые агенты, подменяем файлы, запускаем заново.
+#    Если дальше что-то сломается, агенты всё равно поднимутся (trap), чтобы Touch Bar не остался без приложения.
+start_agents() { for a in quota claude-probe app; do launchctl bootstrap "gui/$UIDN" "$AGENTS/com.touchbarlayers.$a.plist" 2>/dev/null || true; done; }
+trap 'echo "Ошибка установки, возвращаю фоновые процессы" >&2; start_agents' ERR
 for a in app quota claude-probe; do launchctl bootout "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null || true; done
 rm -rf "$APP" "$RUNTIME"; mv "$APP.new" "$APP"; mv "$RUNTIME.new" "$RUNTIME"
 
@@ -58,14 +62,15 @@ for a in app quota claude-probe; do render "$ROOT/com.touchbarlayers.$a.plist" "
 
 # 5. Кнопки меню Fn (не трогает уже существующие одинаковые — галочки сохраняются).
 say "кнопки меню Fn"
-"$NODE" "$RUNTIME/scripts/make-quick-actions.mjs"
+"$NODE" "$RUNTIME/scripts/make-quick-actions.mjs" "$@"
 
 # 6. Команда claude и строка состояния Claude Code.
 CL="$HOME/.local/bin/claude"
 if [ ! -e "$CL" ] || grep -q "touchbar-layers\|Claude Code, который уже лежит" "$CL" 2>/dev/null; then
   mkdir -p "$HOME/.local/bin"; cp "$ROOT/scripts/claude-cli.sh" "$CL"; chmod +x "$CL"
 fi
-/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY'
+# Необязательный шаг: если настройки Claude Code повреждены, предупреждаем и идём дальше.
+/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY' || say "не удалось подключить строку состояния Claude Code (проверьте ~/.claude/settings.json); остальное установлено"
 import json, os, sys, shutil
 p = os.path.expanduser('~/.claude/settings.json')
 d = json.load(open(p)) if os.path.exists(p) else {}
@@ -82,5 +87,6 @@ elif cur != cmd:
 PY
 
 # 7. Запуск.
-for a in quota claude-probe app; do launchctl bootstrap "gui/$UIDN" "$AGENTS/com.touchbarlayers.$a.plist"; done
+trap - ERR
+start_agents
 say "готово. Если появились новые кнопки Fn, включите их: Системные настройки → Основные → Объекты входа и расширения → Расширения → Быстрые действия → Touch Bar."
