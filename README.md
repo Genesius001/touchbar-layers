@@ -34,7 +34,7 @@ If you live in Codex and Claude Code, the question you ask most often is *"how m
 | 📱 **Native** | The stock buttons of the frontmost app |
 | 📅 **Apps** | Large app icons, tap to launch |
 
-![Status layer, here with custom USD/RUB and USD/THB tiles](docs/screens/status.png)
+![Status layer](docs/screens/status.png)
 ![Apps layer](docs/screens/apps.png)
 
 ### The AI tile, decoded
