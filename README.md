@@ -77,7 +77,13 @@ Then, once:
 
 1. **Enable the Fn buttons.** System Settings → General → Login Items & Extensions → Extensions → Quick Actions → **Touch Bar**, tick the five buttons. macOS does not allow apps to do this for you.
    The installer registers the buttons itself, but macOS still requires this one manual tick for buttons it has not seen before. If a button is missing from the Fn menu, this is the place to check.
-2. **Sign in to Claude Code** (only for Claude limits): run `~/.local/bin/claude` in Terminal and log in with your Claude subscription. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
+2. **Set up Claude Code** (only for Claude limits). In Terminal run
+
+   ```bash
+   cd ~/Library/Application\ Support/touchbar-layers/probe && ~/.local/bin/claude
+   ```
+
+   sign in with your Claude subscription if asked, answer **Yes, I trust this folder** (it is an empty folder used only for the limit checks), then type `/exit`. TouchBar Layers never answers that prompt for you. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
 3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. Setting `"location": {"auto": false}` turns off location detection; the coordinates of the city you set in `settings.json` are then sent instead. To send nothing at all, remove the temperature and weather tiles from the Status layer.
 
 Running `install.sh` again updates everything in place. It keeps your own `profiles.json` and `settings.json` and your Fn checkboxes (as long as the button titles stay the same). Use `./scripts/install.sh --reset-profiles` to go back to the default layout.

@@ -8,8 +8,10 @@ import os, pty, select, signal, time, re, sys
 HOME = os.path.expanduser('~')
 CLI = os.path.join(HOME, '.local/bin/claude')
 OUT = os.path.join(HOME, 'Library/Caches/touchbar-layers/claude-statusline.json')
-# Запускаем из рабочей копии в Application Support (без CLAUDE.md проекта и истории в списке сессий проекта).
-WORK = os.environ.get('TBL_PROBE_DIR', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Отдельная пустая папка. Доверие к ней пользователь подтверждает сам один раз (см. README);
+# сами на вопрос «доверяете папке?» не отвечаем.
+WORK = os.environ.get('TBL_PROBE_DIR', os.path.join(HOME, 'Library/Application Support/touchbar-layers/probe'))
+os.makedirs(WORK, exist_ok=True)
 DEBUG = '--debug' in sys.argv
 
 def mtime():
@@ -38,8 +40,10 @@ while time.time() - start < 120:
     flat = re.sub(rb'\x1b\[[0-9;?]*[a-zA-Z]', b'', buf[-4000:]).replace(b' ', b'').lower()
     if b'/login' in flat or b'selectloginmethod' in flat:
         result = 'not_logged_in'; break  # сами не входим
+    if b'itrustthisfolder' in flat or b'isn\'ttrusted' in flat:
+        result = 'folder_not_trusted'; break  # доверие решает пользователь
     if time.time() - last_key > 3:
-        if b'itrustthisfolder' in flat or b'textstyle' in flat:  # «доверять своей папке?» и оформление: вариант по умолчанию
+        if b'textstyle' in flat:  # экран оформления: вариант по умолчанию
             time.sleep(1.5); os.write(fd, b'\r'); last_key = time.time(); buf = b''
         elif b'esctocancel' in flat or b'esctokeep' in flat:  # прочие предложения: отказываемся
             time.sleep(1.5); os.write(fd, b'\x1b'); last_key = time.time(); buf = b''

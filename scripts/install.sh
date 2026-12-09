@@ -27,7 +27,7 @@ say() { printf '• %s\n' "$*"; }
 [ -x /usr/bin/python3 ] || { echo "Не найден /usr/bin/python3 (ставится вместе с Xcode Command Line Tools)." >&2; exit 1; }
 command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
 
-mkdir -p "$SUPPORT/bin" "$SUPPORT/backup" "$AGENTS" "$HOME/Library/Logs"
+mkdir -p "$SUPPORT/bin" "$SUPPORT/backup" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
 
 # 1. Резервная копия штатных настроек Fn — один раз, до первых изменений.
 BK="$SUPPORT/backup/touchbar.agent.plist"
