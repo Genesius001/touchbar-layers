@@ -12,6 +12,9 @@
 | 📱 Native | штатные кнопки текущего приложения |
 | 📅 Apps | значки приложений, нажатие открывает приложение |
 
+
+![TouchBar Layers на MacBook Pro: лимиты Codex и Claude на Touch Bar](docs/screens/touchbar-photo-wide.jpg)
+
 ## Установка
 
 Нужны: Node.js в `~/.local/node` (или путь в `TBL_NODE`), Xcode или Command Line Tools.

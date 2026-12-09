@@ -9,7 +9,7 @@ Hold <kbd>Fn</kbd> to flip to a few more handy layers: a status strip, an app do
 
 Free and open source. No paid tools, no Keychain access, no tokens touched.
 
-![AI layer: Codex and Claude remaining limits](docs/screens/ai.png)
+![TouchBar Layers on a MacBook Pro: Codex and Claude limits on the Touch Bar](docs/screens/touchbar-photo-wide.jpg)
 
 ---
 
@@ -18,6 +18,10 @@ Free and open source. No paid tools, no Keychain access, no tokens touched.
 If you live in Codex and Claude Code, the question you ask most often is *"how much do I have left, and when does it reset?"* The answer is buried in settings pages. TouchBar Layers puts it on the one screen that is always visible and otherwise mostly idle.
 
 ## The main layer: AI limits
+
+![Close-up of the AI layer on the Touch Bar](docs/screens/touchbar-photo-close.jpg)
+
+![AI layer screenshot](docs/screens/ai.png)
 
 - **Every window** each provider reports: Claude 5‑hour and weekly, Codex weekly (and 5‑hour on plans that have it).
 - **Percent left**, never "used", with a bar and the time until the window resets.
