@@ -53,7 +53,7 @@ for wf in "$HOME/Library/Services"/*.workflow; do
   fi
 done
 # Записи о кнопках в списке служб macOS: только точные названия наших кнопок (текущие и из списка quick-actions.json).
-DRYFLAG=$DRY MANIFEST="$SUPPORT/quick-actions.json" /usr/bin/python3 -I - "${TITLES[@]}" <<'PY'
+DRYFLAG=$DRY MANIFEST="$SUPPORT/quick-actions.json" /usr/bin/python3 -I - ${TITLES[@]+"${TITLES[@]}"} <<'PY'
 import os, plistlib, subprocess, sys
 import json
 titles = set(t for t in sys.argv[1:] if t)

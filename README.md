@@ -29,12 +29,12 @@ If you live in Codex and Claude Code, the question you ask most often is *"how m
 | Fn button | What the Touch Bar shows |
 |---|---|
 | 🤖 **AI** | Remaining Codex and Claude limits per window: percent **left**, a bar, time until reset, colour by state |
-| 📊 **Status** | BTC, USD/RUB, USD/THB · VPN state, free disk space, battery (only when unplugged) · outside temperature, weather icon, clock |
+| 📊 **Status** | Crypto and currency rates of your choice (BTC and EUR/USD by default) · VPN state, free disk space, battery (only when unplugged) · outside temperature, weather icon, clock |
 | ⚙️ **System Controls** | The stock macOS Control Strip (brightness, volume, media) |
 | 📱 **Native** | The stock buttons of the frontmost app |
 | 📅 **Apps** | Large app icons, tap to launch |
 
-![Status layer](docs/screens/status.png)
+![Status layer, here with custom USD/RUB and USD/THB tiles](docs/screens/status.png)
 ![Apps layer](docs/screens/apps.png)
 
 ### The AI tile, decoded
@@ -78,7 +78,7 @@ Then, once:
 1. **Enable the Fn buttons.** System Settings → General → Login Items & Extensions → Extensions → Quick Actions → **Touch Bar**, tick the five buttons. macOS does not allow apps to do this for you.
    The installer registers the buttons itself, but macOS still requires this one manual tick for buttons it has not seen before. If a button is missing from the Fn menu, this is the place to check.
 2. **Sign in to Claude Code** (only for Claude limits): run `~/.local/bin/claude` in Terminal and log in with your Claude subscription. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
-3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. To avoid sending any location, set `"location": {"auto": false}` and a fixed city in `settings.json`.
+3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. Setting `"location": {"auto": false}` turns off location detection; the coordinates of the city you set in `settings.json` are then sent instead. To send nothing at all, remove the temperature and weather tiles from the Status layer.
 
 Running `install.sh` again updates everything in place. It keeps your own `profiles.json` and `settings.json` and your Fn checkboxes (as long as the button titles stay the same). Use `./scripts/install.sh --reset-profiles` to go back to the default layout.
 
@@ -108,24 +108,37 @@ Rollback restores your original Touch Bar and Fn settings (saved on first instal
 - **Profile switching.** Each layer is an Automator Quick Action shown in the Fn menu. It writes the active profile to `state.json` and posts a Darwin notification; the app redraws instantly. System Controls and Native switch the stock Touch Bar presentation mode instead of drawing anything.
 - **Codex.** `ai-quota.mjs` talks to the local `codex app-server` over JSON‑RPC (`account/rateLimits/read`). The account id in the response is discarded.
 - **Claude.** Claude Code passes `rate_limits` (5‑hour and 7‑day, percent used and reset time) to its status line command. Every 10 minutes `claude-probe.py` opens Claude Code in a pseudo‑terminal, asks the smallest model for a one‑letter reply, and the status line script saves **only** those numbers. No tokens are read, stored or refreshed.
-- **Status data.** BTC from Coinbase, FX from open.er-api.com, weather from Open‑Meteo. All free, no API keys.
+- **Status data.** Crypto prices from Coinbase, exchange rates from open.er-api.com, weather from Open‑Meteo. All free, no API keys. Only the pairs that appear as tiles in your layout are requested.
 - **No flicker.** Tiles update in place; during a refresh the previous values stay until new ones arrive.
 
-### Configuration
+### Customize your layers
 
-Everything lives in `~/Library/Application Support/touchbar-layers/`:
+Your own copies live in `~/Library/Application Support/touchbar-layers/`. Updates never overwrite them (`install.sh --reset-profiles` restores the defaults). After editing, switch to another layer and back with <kbd>Fn</kbd> to apply; new market tiles get their first value within five minutes.
 
-- `profiles.json` defines layers and their items (`appIcon`, `quota`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`) and tap / long‑press actions.
-- `settings.json` holds weather settings: `"location": {"auto": true}` or a fixed `"weather": {"name", "lat", "lon"}`.
+**`profiles.json`** lists the layers and the tiles on each. Tile types: `quota`, `appIcon`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`, `text`. Every tile can have `onTap` and `onLongPress` actions (`launchApp`, `openURL`, `refreshQuota`, `switchProfile`).
 
-Re‑run `install.sh` after editing the copies in `config/`, or edit the installed files directly.
+Rates and prices are `value` tiles. Put any pair in `source`:
+
+```json
+{ "type": "value", "label": "ETH",     "source": "crypto:ETH",  "format": "usd"  },
+{ "type": "value", "label": "EUR/USD", "source": "fx:EUR/USD",  "format": "rate" },
+{ "type": "value", "label": "USD/JPY", "source": "fx:USD/JPY",  "format": "rate" }
+```
+
+- `crypto:<SYMBOL>` is the USD price of any coin Coinbase lists, `fx:<BASE>/<QUOTE>` any pair of ISO currency codes.
+- `format`: `usd` shows `$48.5K`, `rate` shows `1.09`, `temp` shows `30°`.
+- Add apps to the Apps layer with `{ "type": "appIcon", "app": "/Applications/Slack.app", "width": 64, "onTap": { "action": "launchApp", "app": "/Applications/Slack.app" } }`. Apps that are not installed are skipped.
+- `flexibleSpace` pushes the tiles around it apart, which is how the Status layer gets its left, centre and right groups.
+
+**`settings.json`** controls weather: `"location": {"auto": true}` to follow your Mac's location, or `"auto": false` with a fixed `"weather": {"name": "Berlin", "lat": 52.52, "lon": 13.41}`.
 
 ## Privacy and costs, honestly
 
 - **Keychain is never touched.** Earlier designs read the Claude OAuth token; this project deliberately does not.
 - **Claude checks use your subscription.** Every check is a real one‑letter request to the smallest model, about 144 a day, which costs a tiny part of your Claude limit. Change `StartInterval` in `com.touchbarlayers.claude-probe.plist` to check less often, or remove that agent to turn Claude checks off.
 - **Only official endpoints and local CLIs** for Codex and Claude.
-- **Weather location leaves your Mac in rounded form.** With automatic location on (the default), coordinates rounded to 0.1° are sent to Open‑Meteo. Market data requests (Coinbase, open.er-api.com) contain no personal data.
+- **Weather needs a location.** With automatic location on (the default), your coordinates rounded to 0.1° are sent to Open‑Meteo; with it off, the coordinates of the city in `settings.json` are sent. Remove the weather tiles to send none. Market data requests (Coinbase, open.er-api.com) contain no personal data.
+- **Claude checks run only when the status line is ours.** If your Claude Code already has its own status line, the installer leaves it alone and does not start the background checks, so no limit is spent for nothing.
 - Caches are written with mode `0600` and contain only percentages, reset times and public prices.
 
 ## Caveats

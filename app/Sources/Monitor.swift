@@ -28,7 +28,10 @@ enum MonitorData {
 
     static func format(_ v: Double, _ fmt: String) -> String {
         switch fmt {
-        case "btc": return v >= 1000 ? String(format: "$%.1fK", v / 1000) : String(format: "$%.0f", v)
+        case "btc", "usd":  // цена в долларах: $48.5K, $312, $2.41, $0.1234
+            if v >= 1000 { return String(format: "$%.1fK", v / 1000) }
+            if v >= 100 { return String(format: "$%.0f", v) }
+            return v >= 1 ? String(format: "$%.2f", v) : String(format: "$%.4f", v)
         case "temp": let r = Int(v.rounded()); return "\(r == 0 ? 0 : r)°"
         default: return v >= 100 ? String(format: "%.1f", v) : String(format: "%.2f", v)
         }

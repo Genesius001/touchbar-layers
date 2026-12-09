@@ -55,19 +55,13 @@
         {
           "type": "value",
           "label": "BTC",
-          "source": "btcUsd",
-          "format": "btc"
+          "source": "crypto:BTC",
+          "format": "usd"
         },
         {
           "type": "value",
-          "label": "USD/RUB",
-          "source": "usdRub",
-          "format": "rate"
-        },
-        {
-          "type": "value",
-          "label": "USD/THB",
-          "source": "usdThb",
+          "label": "EUR/USD",
+          "source": "fx:EUR/USD",
           "format": "rate"
         },
         {
@@ -128,102 +122,93 @@
       "items": [
         {
           "type": "appIcon",
-          "app": "/System/Applications/Mail.app",
+          "app": "/System/Library/CoreServices/Finder.app",
+          "width": 64,
           "onTap": {
             "action": "launchApp",
-            "app": "/System/Applications/Mail.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/Applications/Telegram.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/Applications/Telegram.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/Applications/WhatsApp.localized/WhatsApp.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/Applications/WhatsApp.localized/WhatsApp.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/Applications/ChatGPT.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/Applications/ChatGPT.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/Applications/Claude.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/Applications/Claude.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/System/Applications/Utilities/Terminal.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/System/Applications/Utilities/Terminal.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/System/Applications/Calendar.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/System/Applications/Calendar.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/System/Applications/Reminders.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/System/Applications/Reminders.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/System/Applications/Notes.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/System/Applications/Notes.app"
-          },
-          "width": 64
-        },
-        {
-          "type": "appIcon",
-          "app": "/Applications/Google Chrome.app",
-          "onTap": {
-            "action": "launchApp",
-            "app": "/Applications/Google Chrome.app"
-          },
-          "width": 64
+            "app": "/System/Library/CoreServices/Finder.app"
+          }
         },
         {
           "type": "appIcon",
           "app": "/Applications/Safari.app",
+          "width": 64,
           "onTap": {
             "action": "launchApp",
             "app": "/Applications/Safari.app"
-          },
-          "width": 64
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Mail.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Mail.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Calendar.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Calendar.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Notes.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Notes.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Reminders.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Reminders.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/System/Applications/Utilities/Terminal.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/System/Applications/Utilities/Terminal.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/ChatGPT.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/ChatGPT.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Claude.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Claude.app"
+          }
+        },
+        {
+          "type": "appIcon",
+          "app": "/Applications/Google Chrome.app",
+          "width": 64,
+          "onTap": {
+            "action": "launchApp",
+            "app": "/Applications/Google Chrome.app"
+          }
         }
       ],
       "fnTitle": "📅 Apps"

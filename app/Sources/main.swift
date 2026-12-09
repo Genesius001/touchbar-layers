@@ -164,8 +164,10 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         let b = NSTouchBar()
         b.delegate = self
         // Тип flexibleSpace — системная гибкая распорка: разводит блоки по краям и центру.
-        b.defaultItemIdentifiers = (p.items ?? []).enumerated().map { i, it in
-            it.type == "flexibleSpace" ? .flexibleSpace : NSTouchBarItem.Identifier("tbl.\(p.id).\(i)")
+        // Значки приложений, которых нет на этом Маке, пропускаем (стандартная раскладка общая для всех).
+        b.defaultItemIdentifiers = (p.items ?? []).enumerated().compactMap { i, it in
+            if it.type == "appIcon", let app = it.app, !FileManager.default.fileExists(atPath: app) { return nil }
+            return it.type == "flexibleSpace" ? .flexibleSpace : NSTouchBarItem.Identifier("tbl.\(p.id).\(i)")
         }
         bar = b
         PrivateTB.setControlStripPresence(App.trayId, true)

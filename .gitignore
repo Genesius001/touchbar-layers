@@ -23,3 +23,6 @@ credentials*.json
 # macOS
 .DS_Store
 build/
+
+# Личные настройки разработчика: только локально
+config/personal/

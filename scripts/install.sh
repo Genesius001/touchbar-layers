@@ -52,8 +52,24 @@ cp "$ROOT/scripts/claude-statusline.mjs" "$SUPPORT/bin/"
 
 # 4. Останавливаем старые агенты, подменяем файлы, запускаем заново.
 #    Если дальше что-то сломается, агенты всё равно поднимутся (trap), чтобы Touch Bar не остался без приложения.
-start_agents() { for a in quota claude-probe app; do launchctl bootstrap "gui/$UIDN" "$AGENTS/com.touchbarlayers.$a.plist" 2>/dev/null || true; done; }
+# Какие агенты запускать. Проверку Claude включаем, только если строка состояния Claude Code наша (см. шаг 6).
+AGENT_LIST="quota app"
+start_agents() {
+  for a in $AGENT_LIST; do
+    launchctl bootstrap "gui/$UIDN" "$AGENTS/com.touchbarlayers.$a.plist" 2>/dev/null || true
+  done
+}
+# Проверяем, что агенты действительно запущены: иначе сообщаем об ошибке и выходим с ненулевым кодом.
+verify_agents() {
+  local bad=""
+  for a in $AGENT_LIST; do launchctl print "gui/$UIDN/com.touchbarlayers.$a" >/dev/null 2>&1 || bad="$bad $a"; done
+  if [ -n "$bad" ]; then
+    echo "Ошибка: не запустились фоновые процессы:$bad. Журналы: ~/Library/Logs/touchbar-layers-*.log" >&2
+    return 1
+  fi
+}
 trap 'echo "Ошибка установки, возвращаю фоновые процессы" >&2; start_agents' ERR
+AGENT_LIST="quota app claude-probe"  # если что-то сломается до шага 6, поднимем то, что было
 for a in app quota claude-probe; do launchctl bootout "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null || true; done
 rm -rf "$APP" "$RUNTIME"; mv "$APP.new" "$APP"; mv "$RUNTIME.new" "$RUNTIME"
 
@@ -69,15 +85,19 @@ CL="$HOME/.local/bin/claude"
 if [ ! -e "$CL" ] || grep -q "touchbar-layers\|Claude Code, который уже лежит" "$CL" 2>/dev/null; then
   mkdir -p "$HOME/.local/bin"; cp "$ROOT/scripts/claude-cli.sh" "$CL"; chmod +x "$CL"
 fi
-# Необязательный шаг: если настройки Claude Code повреждены, предупреждаем и идём дальше.
-/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY' || say "не удалось подключить строку состояния Claude Code (проверьте ~/.claude/settings.json); остальное установлено"
+# Необязательный шаг: если настройки Claude Code повреждены или строка состояния чужая, лимиты Claude
+# не собираем и фоновую проверку не включаем (иначе она тратила бы лимит впустую).
+AGENT_LIST="quota app"
+set +e
+/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY'
 import json, os, sys, shutil
 p = os.path.expanduser('~/.claude/settings.json')
 d = json.load(open(p)) if os.path.exists(p) else {}
 cmd = f'"{sys.argv[1]}" "{sys.argv[2]}"'
 cur = (d.get('statusLine') or {}).get('command', '')
 if cur and 'touchbar-layers' not in cur:
-    print('• строка состояния Claude Code уже занята другой командой — не трогаю')
+    print('• строка состояния Claude Code уже занята другой командой: не трогаю, плитка Claude будет пустой')
+    sys.exit(3)
 elif cur != cmd:
     if os.path.exists(p) and not os.path.exists(p + '.tbl-backup'): shutil.copy(p, p + '.tbl-backup')
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -85,8 +105,17 @@ elif cur != cmd:
     json.dump(d, open(p, 'w'), indent=2)
     print('• строка состояния Claude Code подключена')
 PY
+CLAUDE_RC=$?
+set -e
+case $CLAUDE_RC in
+  0) AGENT_LIST="quota app claude-probe" ;;
+  3) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist" ;;
+  *) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"
+     say "не удалось подключить строку состояния Claude Code (проверьте ~/.claude/settings.json); проверка Claude выключена, остальное установлено" ;;
+esac
 
 # 7. Запуск.
 trap - ERR
 start_agents
+verify_agents || exit 1
 say "готово. Если появились новые кнопки Fn, включите их: Системные настройки → Основные → Объекты входа и расширения → Расширения → Быстрые действия → Touch Bar."

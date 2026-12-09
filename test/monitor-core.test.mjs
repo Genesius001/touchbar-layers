@@ -1,21 +1,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBtc, parseFx, parseWeather, formatBtc, formatRate, formatTemp, mergeField } from '../lib/monitor-core.mjs';
+import { parseSpot, parseFxRate, parseSource, marketNeeds, parseWeather, formatUsd, formatRate, formatTemp, mergeField } from '../lib/monitor-core.mjs';
 
-test('BTC: разбор и формат', () => {
-  assert.equal(parseBtc({ data: { amount: '47352.8', currency: 'USD' } }), 47352.8);
-  assert.equal(parseBtc({ data: { amount: 'x', currency: 'USD' } }), null);
-  assert.equal(parseBtc(null), null);
-  assert.equal(formatBtc(47352.8), '$47.4K');
-  assert.equal(formatBtc(null), 'N/A');
+test('крипта: разбор и формат', () => {
+  assert.equal(parseSpot({ data: { amount: '47352.8', currency: 'USD', base: 'BTC' } }, 'BTC'), 47352.8);
+  assert.equal(parseSpot({ data: { amount: '1', currency: 'USD', base: 'ETH' } }, 'BTC'), null);
+  assert.equal(parseSpot({ data: { amount: 'x', currency: 'USD' } }), null);
+  assert.equal(parseSpot(null), null);
+  assert.equal(formatUsd(47352.8), '$47.4K');
+  assert.equal(formatUsd(0.1234), '$0.1234');
+  assert.equal(formatUsd(null), 'N/A');
 });
 
-test('валюты: только успешный ответ с базой USD', () => {
-  assert.deepEqual(parseFx({ result: 'success', base_code: 'USD', rates: { RUB: 83.5, THB: 33.85 } }), { usdRub: 83.5, usdThb: 33.85 });
-  assert.equal(parseFx({ result: 'error' }), null);
-  assert.equal(parseFx({ result: 'success', base_code: 'EUR', rates: { RUB: 1 } }), null);
+test('валюты: любая пара, только успешный ответ с нужной базой', () => {
+  const j = { result: 'success', base_code: 'USD', rates: { RUB: 83.5, THB: 33.85 } };
+  assert.equal(parseFxRate(j, 'USD', 'THB'), 33.85);
+  assert.equal(parseFxRate(j, 'EUR', 'THB'), null);
+  assert.equal(parseFxRate({ result: 'error' }, 'USD', 'RUB'), null);
   assert.equal(formatRate(83.544), '83.54');
   assert.equal(formatRate(133.5), '133.5');
+});
+
+test('источники плиток: новые и старые имена', () => {
+  assert.deepEqual(parseSource('fx:eur/usd'), { kind: 'fx', base: 'EUR', quote: 'USD' });
+  assert.deepEqual(parseSource('usdRub'), { kind: 'fx', base: 'USD', quote: 'RUB' });
+  assert.deepEqual(parseSource('btcUsd'), { kind: 'crypto', sym: 'BTC' });
+  assert.equal(parseSource('tempC'), null);
+  const n = marketNeeds([{ items: [
+    { type: 'value', source: 'crypto:ETH' }, { type: 'value', source: 'fx:EUR/USD' },
+    { type: 'value', source: 'usdThb' }, { type: 'value', source: 'tempC' },
+  ] }]);
+  assert.deepEqual(n.crypto, ['ETH']);
+  assert.deepEqual(n.fxBases.sort(), ['EUR', 'USD']);
 });
 
 test('погода: разбор и формат', () => {

@@ -19,13 +19,14 @@ import path from 'node:path';
 import {
   normalizeClaude, claudeStatuslineToUsage, normalizeCodex, normalizeCodexBar, renderTile,
 } from './lib/quota-core.mjs';
-import { SOURCES, parseBtc, parseFx, parseWeather, mergeField } from './lib/monitor-core.mjs';
+import { SOURCES, parseSource, marketNeeds, parseSpot, parseFxRate, parseWeather, mergeField } from './lib/monitor-core.mjs';
 
 const CACHE_DIR = path.join(os.homedir(), 'Library/Caches/touchbar-layers');
 const CACHE_FILE = path.join(CACHE_DIR, 'quota.json');
 const MONITOR_FILE = path.join(CACHE_DIR, 'monitor.json');
 const CLAUDE_STATUSLINE_FILE = path.join(CACHE_DIR, 'claude-statusline.json');
 const SETTINGS_FILE = new URL('./config/settings.json', import.meta.url);
+const PROFILES_FILE = new URL('./config/profiles.json', import.meta.url);
 const CODEX_FALLBACKS = [
   '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex',
   '/Applications/Codex.app/Contents/Resources/codex',
@@ -183,24 +184,33 @@ async function collectMonitor() {
       }
     } catch {}
   }
-  const [btcJ, fxJ, wJ] = await Promise.all([
-    getJson(SOURCES.btc),
-    getJson(SOURCES.fx),
+  // Курсы: только те, что стоят плитками в раскладке пользователя (profiles.json).
+  let profiles = [];
+  for (const f of [path.join(os.homedir(), 'Library/Application Support/touchbar-layers/profiles.json'), PROFILES_FILE]) {
+    try { profiles = JSON.parse(await fs.readFile(f, 'utf8')).profiles ?? []; break; } catch {}
+  }
+  const need = marketNeeds(profiles);
+  const [cryptoJ, fxJ, wJ] = await Promise.all([
+    Promise.all(need.crypto.map((s) => getJson(SOURCES.crypto(s)))),
+    Promise.all(need.fxBases.map((b) => getJson(SOURCES.fxBase(b)))),
     Number.isFinite(w.lat) && Number.isFinite(w.lon) ? getJson(SOURCES.weather(w.lat, w.lon)) : null,
   ]);
-  const fx = parseFx(fxJ);
   const wx = parseWeather(wJ);
-  const out = {
-    version: 1,
-    btcUsd: mergeField(prev.btcUsd, parseBtc(btcJ), now),
-    usdRub: mergeField(prev.usdRub, fx?.usdRub ?? null, now),
-    usdThb: mergeField(prev.usdThb, fx?.usdThb ?? null, now),
+  const out = { version: 2 };
+  for (const src of need.sources) {
+    const q = parseSource(src);
+    const v = q.kind === 'crypto'
+      ? parseSpot(cryptoJ[need.crypto.indexOf(q.sym)], q.sym)
+      : parseFxRate(fxJ[need.fxBases.indexOf(q.base)], q.base, q.quote);
+    out[src] = mergeField(prev[src], v, now);
+  }
+  Object.assign(out, {
     tempC: mergeField(prev.tempC, wx?.tempC ?? null, now),
     weatherCode: mergeField(prev.weatherCode, wx?.code ?? null, now),
     isDay: mergeField(prev.isDay, wx?.isDay ?? null, now),
     weatherPlace: w.name ?? null,
     updatedAt: new Date(now).toISOString(),
-  };
+  });
   await fs.mkdir(CACHE_DIR, { recursive: true });
   const tmp = `${MONITOR_FILE}.${process.pid}.tmp`;
   await fs.writeFile(tmp, JSON.stringify(out, null, 2), { mode: 0o600 });
