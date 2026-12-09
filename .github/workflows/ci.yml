@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test test/*.test.mjs
+      - name: Shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: Build the app
+        run: ./scripts/build-app.sh
+      - name: Uninstall dry run on an empty home
+        run: |
+          mkdir -p "$RUNNER_TEMP/home/Library/Services"
+          HOME="$RUNNER_TEMP/home" /bin/bash scripts/uninstall.sh --dry-run

@@ -19,13 +19,20 @@ SUPPORT="$HOME/Library/Application Support/touchbar-layers"
 RUNTIME="$SUPPORT/runtime"
 APP="$SUPPORT/TouchBarLayers.app"
 AGENTS="$HOME/Library/LaunchAgents"
-NODE="${TBL_NODE:-$HOME/.local/node/bin/node}"
+# Node.js: TBL_NODE, затем обычные места установки, затем PATH.
+NODE="${TBL_NODE:-}"
+if [ -z "$NODE" ]; then
+  for c in "$HOME/.local/node/bin/node" /opt/homebrew/bin/node /usr/local/bin/node; do [ -x "$c" ] && { NODE="$c"; break; }; done
+fi
+[ -n "$NODE" ] || NODE="$(command -v node || true)"
+# Готовое приложение из релиза (prebuilt/) ставим без сборки; иначе собираем из исходников.
+PREBUILT="$ROOT/prebuilt/TouchBarLayers.app"
 UIDN="$(id -u)"
 say() { printf '• %s\n' "$*"; }
 
-[ -x "$NODE" ] || { echo "Не найден Node.js ($NODE). Поставьте Node или укажите путь в TBL_NODE." >&2; exit 1; }
+[ -n "$NODE" ] && [ -x "$NODE" ] || { echo "Не найден Node.js 18+. Поставьте Node (например, с nodejs.org) или укажите путь в TBL_NODE." >&2; exit 1; }
 [ -x /usr/bin/python3 ] || { echo "Не найден /usr/bin/python3 (ставится вместе с Xcode Command Line Tools)." >&2; exit 1; }
-command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
+[ -d "$PREBUILT" ] || command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
 
 mkdir -p "$SUPPORT/bin" "$SUPPORT/backup" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
 
@@ -37,9 +44,14 @@ if [ ! -f "$BK" ]; then
 fi
 
 # 2. Приложение.
-say "сборка приложения"
-"$ROOT/scripts/build-app.sh" >/dev/null
-rm -rf "$APP.new" && cp -R "$ROOT/build/TouchBarLayers.app" "$APP.new"
+if [ -d "$PREBUILT" ]; then
+  say "приложение: готовая сборка из релиза"
+  rm -rf "$APP.new" && cp -R "$PREBUILT" "$APP.new"
+else
+  say "сборка приложения"
+  "$ROOT/scripts/build-app.sh" >/dev/null
+  rm -rf "$APP.new" && cp -R "$ROOT/build/TouchBarLayers.app" "$APP.new"
+fi
 
 # 3. Рабочая копия сборщика и скриптов (папку проекта после установки можно двигать).
 say "копирование файлов"

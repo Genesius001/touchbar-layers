@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: node --test test/*.test.mjs
+      - name: Build the app
+        run: ./scripts/build-app.sh
+      - name: Package
+        run: |
+          OUT="$RUNNER_TEMP/pkg"
+          mkdir -p "$OUT"
+          git archive --format=tar --prefix=touchbar-layers/ HEAD | tar -x -C "$OUT"
+          mkdir -p "$OUT/touchbar-layers/prebuilt"
+          ditto build/TouchBarLayers.app "$OUT/touchbar-layers/prebuilt/TouchBarLayers.app"
+          ditto -c -k --keepParent "$OUT/touchbar-layers" touchbar-layers.zip
+          shasum -a 256 touchbar-layers.zip | tee touchbar-layers.zip.sha256
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" touchbar-layers.zip touchbar-layers.zip.sha256 \
+            --title "TouchBar Layers $GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md

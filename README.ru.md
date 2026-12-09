@@ -17,11 +17,17 @@
 
 ## Установка
 
-Нужны: Node.js в `~/.local/node` (или путь в `TBL_NODE`), Xcode или Command Line Tools.
+Нужны: Node.js 18+ (с nodejs.org, Homebrew или любой в `PATH`; либо путь в `TBL_NODE`) и Command Line Tools (`xcode-select --install`).
+
+Готовая сборка из последнего релиза, без компиляции:
 
 ```bash
-./scripts/install.sh
+cd ~/Downloads
+curl -fLO https://github.com/Genesius001/touchbar-layers/releases/latest/download/touchbar-layers.zip
+unzip -oq touchbar-layers.zip && cd touchbar-layers && ./scripts/install.sh
 ```
+
+Приложение подписано ad‑hoc, но не заверено Apple: если скачать архив браузером, macOS может не дать его запустить, поэтому скачивайте командой выше. Из исходников: `git clone https://github.com/Genesius001/touchbar-layers.git && cd touchbar-layers && ./scripts/install.sh`.
 
 Повторный запуск обновляет программу и не трогает вашу раскладку `profiles.json` и настройки (`--reset-profiles` вернёт стандартную раскладку). Если появились новые кнопки Fn, их один раз включают вручную:
 Системные настройки → Основные → Объекты входа и расширения → Расширения → Быстрые действия → Touch Bar.
