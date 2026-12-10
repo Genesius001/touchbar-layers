@@ -27,7 +27,7 @@ struct ProfileConfig: Decodable {
     let id: String
     let name: String
     let native: Bool?
-    let systemMode: String?   // для native: режим штатного Touch Bar (app | fullControlStrip)
+    let systemMode: String?   // для native: режим штатного Touch Bar (appWithControlStrip | app | fullControlStrip)
     let items: [ItemConfig]?
 }
 

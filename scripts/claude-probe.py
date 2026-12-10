@@ -26,7 +26,7 @@ if pid == 0:
     env = {'HOME': HOME, 'USER': os.environ.get('USER', ''), 'LOGNAME': os.environ.get('USER', ''),
            'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'TERM': 'xterm-256color', 'LANG': 'en_US.UTF-8',
            'SHELL': '/bin/bash', 'COLUMNS': '120', 'LINES': '40'}
-    os.execve('/bin/bash', ['/bin/bash', CLI, '--model', 'haiku', 'Ответь одной буквой: о'], env)
+    os.execve(CLI, [CLI, '--model', 'haiku', 'Ответь одной буквой: о'], env)
 
 buf = b''; start = time.time(); last_key = 0; result = 'no_data'
 while time.time() - start < 120:

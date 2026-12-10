@@ -27,12 +27,16 @@ fi
 [ -n "$NODE" ] || NODE="$(command -v node || true)"
 # Готовое приложение из релиза (prebuilt/) ставим без сборки; иначе собираем из исходников.
 PREBUILT="$ROOT/prebuilt/TouchBarLayers.app"
+# Use the ready-made app only if it has code for this Mac's chip (Apple Silicon or Intel); otherwise build it here.
+. "$ROOT/scripts/arch.sh"
+USE_PREBUILT=0
+if [ -d "$PREBUILT" ] && app_runs_here "$PREBUILT"; then USE_PREBUILT=1; fi
 UIDN="$(id -u)"
 say() { printf '• %s\n' "$*"; }
 
 [ -n "$NODE" ] && [ -x "$NODE" ] || { echo "Не найден Node.js 18+. Поставьте Node (например, с nodejs.org) или укажите путь в TBL_NODE." >&2; exit 1; }
 [ -x /usr/bin/python3 ] || { echo "Не найден /usr/bin/python3 (ставится вместе с Xcode Command Line Tools)." >&2; exit 1; }
-[ -d "$PREBUILT" ] || command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
+[ "$USE_PREBUILT" = 1 ] || command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
 
 mkdir -p "$SUPPORT/bin" "$SUPPORT/backup" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
 
@@ -44,11 +48,11 @@ if [ ! -f "$BK" ]; then
 fi
 
 # 2. Приложение.
-if [ -d "$PREBUILT" ]; then
-  say "приложение: готовая сборка из релиза"
+if [ "$USE_PREBUILT" = 1 ]; then
+  say "приложение: готовая сборка из релиза ($(host_arch))"
   rm -rf "$APP.new" && cp -R "$PREBUILT" "$APP.new"
 else
-  say "сборка приложения"
+  say "сборка приложения для $(host_arch)"
   "$ROOT/scripts/build-app.sh" >/dev/null
   rm -rf "$APP.new" && cp -R "$ROOT/build/TouchBarLayers.app" "$APP.new"
 fi
