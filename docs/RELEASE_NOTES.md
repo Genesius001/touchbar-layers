@@ -1,4 +1,4 @@
-Codex and Claude limits on your MacBook's Touch Bar, plus Status, Apps, System Controls and Native layers.
+Codex and Claude limits on your MacBook's Touch Bar, plus Status and Apps layers. The stock Touch Bar stays as it is: a small TBL button in the Control Strip opens a panel and cycles its layers (the x returns to normal). The app no longer changes any macOS Touch Bar or Fn setting, and the Fn Quick Actions are gone. When upgrading, the installer undoes the old changes once; run `sudo pkill TouchBarServer` afterwards for the restored settings to apply.
 
 **Install** (Terminal):
 

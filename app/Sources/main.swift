@@ -1,12 +1,8 @@
 // TouchBar Layers — адаптер отрисовки Touch Bar.
-// Рисует выбранный профиль поверх системного Touch Bar. Профиль Native убирает
-// нашу панель, и Touch Bar возвращается системе и активному приложению.
-//
-// Профиль меняется извне: tbl-switch.sh пишет state.json и шлёт Darwin-уведомление
-// com.touchbarlayers.profile-changed. Fn обрабатывает сама macOS (быстрые действия).
+// The stock Touch Bar stays as it is. A TBL button in the Control Strip opens a panel and cycles
+// its layers until the close box is tapped. The app never changes macOS Touch Bar settings.
 
 import AppKit
-import notify
 
 // Обёртка элемента: короткое и долгое нажатие из конфигурации.
 final class TapView: NSView {
@@ -45,15 +41,16 @@ final class TapView: NSView {
 
 final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     static let trayId = "com.touchbarlayers.tray"
-    let notifyName = "com.touchbarlayers.profile-changed"
-    let placement = Int(ProcessInfo.processInfo.environment["TBL_PLACEMENT"] ?? "") ?? 1
+    static let nextId = NSTouchBarItem.Identifier("tbl.next")
+    let placement = Int(ProcessInfo.processInfo.environment["TBL_PLACEMENT"] ?? "") ?? 0
 
-    var config = Config(defaultProfile: "a", profiles: [])
-    var active = "a"
+    var config = Config(profiles: [])
+    var active: String?   // nil = the stock Touch Bar, no layer open
     var bar: NSTouchBar?
+    var visibilityObservation: NSKeyValueObservation?
     var trayItem: NSCustomTouchBarItem?
     var statusItem: NSStatusItem?
-    var notifyToken: Int32 = 0
+    var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
     var quotaViews: [QuotaView] = []
     var valueViews: [ValueView] = []
     var clockViews: [ClockView] = []
@@ -69,11 +66,9 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
         guard PrivateTB.available else { log("private Touch Bar API not available"); NSApp.terminate(nil); return }
         loadConfig()
-        active = readState() ?? config.defaultProfile
         setupStatusItem()
         setupTray()
 
-        notify_register_dispatch(notifyName, &notifyToken, DispatchQueue.main) { [weak self] _ in self?.reloadState() }
         NotificationCenter.default.addObserver(forName: .tblSwitchProfile, object: nil, queue: .main) { [weak self] n in
             guard let self, let id = n.object as? String else { return }
             self.select(id)
@@ -93,11 +88,9 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         tick = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in self?.refreshQuota(); self?.refreshMonitorData() }
         // Время, VPN, батарея — раз в 5 с.
         fastTick = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refreshLocal() }
-        ensureFnSelectorInAllModes()
         if LocationTracker.enabledInSettings() { location = LocationTracker(); location?.start() }
 
-        apply()
-        log("started, profile=\(active)")
+        log("started")
     }
 
     // MARK: конфиг и состояние
@@ -105,78 +98,99 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     func loadConfig() {
         do {
             config = try JSONDecoder().decode(Config.self, from: Data(contentsOf: Paths.config))
+            config = Config(profiles: config.profiles.filter { $0.native != true })
         } catch {
-            log("config load failed: \(error.localizedDescription); using built-in")
-            config = Config(defaultProfile: "a", profiles: [
-                ProfileConfig(id: "native", name: "Native", native: true, systemMode: nil, items: nil),
-            ])
+            log("config load failed: \(error.localizedDescription); no layers")
+            config = Config(profiles: [])
         }
     }
 
-    func profile(_ id: String) -> ProfileConfig? { config.profiles.first { $0.id == id } }
+    func profile(_ id: String?) -> ProfileConfig? { config.profiles.first { $0.id == id } }
 
-    func readState() -> String? {
-        guard let d = try? Data(contentsOf: Paths.state),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
-              let p = o["activeProfile"] as? String, profile(p) != nil else { return nil }
-        return p
-    }
-
-    func writeState() {
-        try? FileManager.default.createDirectory(at: Paths.support, withIntermediateDirectories: true)
-        let o: [String: Any] = ["activeProfile": active, "restoreLastProfileOnStartup": true]
-        if let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted]) {
-            try? d.write(to: Paths.state, options: .atomic)
-        }
-    }
-
-    func reloadState() {
-        loadConfig()
-        active = readState() ?? active
-        log("switch request -> \(active)")
-        apply()
-    }
-
-    func select(_ id: String) {
-        guard profile(id) != nil else { return }
+    // Reload only from normal, so the open layer never changes under its tiles.
+    func select(_ id: String?) {
+        if active == nil { loadConfig() }
+        guard id == nil || profile(id) != nil else { return }
         active = id
-        writeState()
         apply()
     }
 
+    @objc func cycle() {
+        if active == nil { loadConfig() }
+        let ids = config.profiles.map(\.id)
+        guard !ids.isEmpty else { return }
+        let next = active.flatMap { ids.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+        select(ids[next % ids.count])
+    }
+
+    // Sleep can drop the TBL button and the panel.
     @objc func reapply() {
-        log("reapply (\(active))")
-        apply()
+        PrivateTB.setControlStripPresence(App.trayId, true)
+        if active != nil { closePanel(); apply() }
     }
 
     // MARK: отрисовка
 
-    func apply() {
+    func closePanel() {
+        visibilityObservation?.invalidate()
+        visibilityObservation = nil
         if let old = bar { PrivateTB.dismiss(old); bar = nil }
+        items = [:]
         quotaViews = []; valueViews = []; clockViews = []; vpnViews = []; batteryViews = []; diskViews = []; weatherIcons = []
+    }
+
+    func apply() {
         updateStatusMenu()
-        let p = profile(active)
-        setSystemMode(p?.native == true ? (p?.systemMode ?? "app") : "app")
-        guard let p, p.native != true else {
-            PrivateTB.setControlStripPresence(App.trayId, false)
+        guard let p = profile(active) else {
+            closePanel()
+            // Our own dismiss leaves the TBL button hidden; the close box brings it back by itself.
+            PrivateTB.setControlStripPresence(App.trayId, true)
             return
         }
-        let b = NSTouchBar()
-        b.delegate = self
         // Тип flexibleSpace — системная гибкая распорка: разводит блоки по краям и центру.
         // Значки приложений, которых нет на этом Маке, пропускаем (стандартная раскладка общая для всех).
-        b.defaultItemIdentifiers = (p.items ?? []).enumerated().compactMap { i, it in
+        var ids: [NSTouchBarItem.Identifier] = (p.items ?? []).enumerated().compactMap { i, it in
             if it.type == "appIcon", let app = it.app, !FileManager.default.fileExists(atPath: app) { return nil }
             return it.type == "flexibleSpace" ? .flexibleSpace : NSTouchBarItem.Identifier("tbl.\(p.id).\(i)")
         }
+        // macOS hides the Control Strip button while a panel is open, so the panel carries its own at the same spot.
+        if !ids.contains(.flexibleSpace) { ids.append(.flexibleSpace) }
+        ids.append(App.nextId)
+        // An open panel only swaps its tiles: presenting again would slide the whole bar out and back in.
+        if let bar { bar.defaultItemIdentifiers = ids; return }
+        let b = NSTouchBar()
+        b.delegate = self
+        b.defaultItemIdentifiers = ids
         bar = b
-        PrivateTB.setControlStripPresence(App.trayId, true)
+        // The close box dismisses the panel without telling us; isVisible is the only signal. Screen sleep also ends in normal.
+        var wasVisible = false
+        visibilityObservation = b.observe(\.isVisible, options: [.new]) { [weak self] bar, _ in
+            DispatchQueue.main.async {
+                guard let self, self.bar === bar else { return }
+                if bar.isVisible { wasVisible = true; return }
+                guard wasVisible else { return }
+                self.bar = nil
+                self.select(nil)
+            }
+        }
         PrivateTB.present(b, placement: placement, trayId: App.trayId)
     }
 
+    // One item per identifier for the life of the panel, so going round the layers does not pile up tile views.
     func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier id: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        if items[id] == nil { items[id] = makeItem(id) }
+        return items[id]
+    }
+
+    func makeItem(_ id: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        if id == App.nextId {
+            let item = NSCustomTouchBarItem(identifier: id)
+            item.view = cycleButton()
+            item.visibilityPriority = .high
+            return item
+        }
         guard let p = profile(active), let idx = id.rawValue.split(separator: ".").last.flatMap({ Int($0) }),
-              let items = p.items, idx < items.count else { return nil }
+              id.rawValue == "tbl.\(p.id).\(idx)", let items = p.items, idx < items.count else { return nil }
         let cfg = items[idx]
         let content: NSView
         switch cfg.type ?? "text" {
@@ -256,39 +270,6 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         }
     }
 
-    // MARK: штатные режимы Touch Bar (профиль System = развёрнутая Control Strip)
-
-    static let tbDomain = "com.apple.touchbar.agent" as CFString
-
-    func setSystemMode(_ mode: String) {
-        let cur = CFPreferencesCopyAppValue("PresentationModeGlobal" as CFString, App.tbDomain) as? String
-        guard cur != mode else { return }
-        CFPreferencesSetAppValue("PresentationModeGlobal" as CFString, mode as CFString, App.tbDomain)
-        CFPreferencesAppSynchronize(App.tbDomain)
-        restartControlStrip()
-        log("system Touch Bar mode \(cur ?? "nil") -> \(mode)")
-    }
-
-    // Меню профилей по Fn должно открываться и в режиме System.
-    func ensureFnSelectorInAllModes() {
-        var fn = (CFPreferencesCopyAppValue("PresentationModeFnModes" as CFString, App.tbDomain) as? [String: String]) ?? [:]
-        var changed = false
-        for m in ["app", "fullControlStrip"] where fn[m] != "workflows" { fn[m] = "workflows"; changed = true }
-        guard changed else { return }
-        CFPreferencesSetAppValue("PresentationModeFnModes" as CFString, fn as CFDictionary, App.tbDomain)
-        CFPreferencesAppSynchronize(App.tbDomain)
-        restartControlStrip()
-        log("Fn modes set to workflows for app and fullControlStrip")
-    }
-
-    func restartControlStrip() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
-        p.arguments = ["ControlStrip"]
-        try? p.run()
-        p.waitUntilExit()
-    }
-
     // Сборщик пишет кэш атомарно (rename), поэтому следим за папкой, а не за файлом.
     func watchQuota() {
         try? FileManager.default.createDirectory(at: Paths.quotaDir, withIntermediateDirectories: true)
@@ -303,11 +284,19 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     // MARK: значок в Control Strip и меню в строке меню
 
+    func cycleButton() -> NSButton {
+        let button = NSButton(title: "TBL", target: self, action: #selector(cycle))
+        button.setAccessibilityLabel("Touch Bar layers")
+        button.widthAnchor.constraint(equalToConstant: 55).isActive = true // default 72 pushes the last app icon out
+        return button
+    }
+
     func setupTray() {
         let item = NSCustomTouchBarItem(identifier: NSTouchBarItem.Identifier(App.trayId))
-        item.view = NSButton(title: "TBL", target: self, action: #selector(reapply))
+        item.view = cycleButton()
         trayItem = item
         PrivateTB.addTrayItem(item)
+        PrivateTB.setControlStripPresence(App.trayId, true)
     }
 
     func setupStatusItem() {
@@ -317,8 +306,13 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     func updateStatusMenu() {
         guard let si = statusItem else { return }
-        si.button?.title = "TB·\(profile(active)?.name ?? active)"
+        let ru = Locale.current.language.languageCode?.identifier == "ru"
+        si.button?.title = active.map { "TBL--\(profile($0)?.name ?? $0)" } ?? "TBL"
         let m = NSMenu()
+        let normal = NSMenuItem(title: ru ? "Обычный" : "Normal", action: #selector(pick(_:)), keyEquivalent: "")
+        normal.target = self
+        normal.state = active == nil ? .on : .off
+        m.addItem(normal)
         for p in config.profiles {
             let it = NSMenuItem(title: p.name, action: #selector(pick(_:)), keyEquivalent: "")
             it.representedObject = p.id
@@ -327,26 +321,22 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             m.addItem(it)
         }
         m.addItem(.separator())
-        let q = NSMenuItem(title: Locale.current.language.languageCode?.identifier == "ru" ? "Выйти (вернуть штатный Touch Bar)" : "Quit (restore the standard Touch Bar)", action: #selector(quit), keyEquivalent: "q")
+        let q = NSMenuItem(title: ru ? "Выйти" : "Quit", action: #selector(quit), keyEquivalent: "q")
         q.target = self
         m.addItem(q)
         si.menu = m
     }
 
     @objc func pick(_ sender: NSMenuItem) {
-        if let id = sender.representedObject as? String { select(id) }
+        select(sender.representedObject as? String)
     }
 
-    @objc func quit() {
-        setSystemMode("app")
-        if let b = bar { PrivateTB.dismiss(b) }
-        if let t = trayItem { PrivateTB.removeTrayItem(t) }
-        PrivateTB.setControlStripPresence(App.trayId, false)
-        NSApp.terminate(nil)
-    }
+    @objc func quit() { NSApp.terminate(nil) }
 
     func applicationWillTerminate(_ n: Notification) {
+        visibilityObservation?.invalidate()
         if let b = bar { PrivateTB.dismiss(b) }
+        if let t = trayItem { PrivateTB.removeTrayItem(t) }
         PrivateTB.setControlStripPresence(App.trayId, false)
     }
 }

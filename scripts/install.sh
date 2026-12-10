@@ -1,16 +1,16 @@
 #!/bin/bash
-# Установка TouchBar Layers. Повторный запуск безопасен: обновляет файлы, галочки в настройках не сбрасывает,
-# если названия кнопок Fn не менялись.
+# Установка TouchBar Layers. Повторный запуск безопасен: обновляет файлы, свои настройки не трогает.
+# Штатный Touch Bar остаётся как есть: приложение только добавляет кнопку TBL в Control Strip.
 #
-#   ./scripts/install.sh                    установить или обновить (свою раскладку profiles.json не трогает)
+#   ./scripts/install.sh                    установить или обновить (изменённую вами раскладку profiles.json не трогает)
 #   ./scripts/install.sh --reset-profiles   заодно вернуть стандартную раскладку из config/
 #
 # Что ставится (всё только в домашней папке пользователя):
-#   ~/Library/Application Support/touchbar-layers/   приложение, рабочая копия сборщика, настройки, резервная копия настроек Fn
+#   ~/Library/Application Support/touchbar-layers/   приложение, рабочая копия сборщика, настройки
 #   ~/Library/LaunchAgents/com.touchbarlayers.*.plist   автозапуск: приложение, сборщик, проверка Claude
-#   ~/Library/Services/<кнопки Fn>.workflow             быстрые действия меню Fn
 #   ~/.local/bin/claude                                 команда для Claude Code из приложения Claude
 #   ~/.claude/settings.json → statusLine                строка состояния Claude Code (остаток лимитов)
+# Если стояла старая версия (кнопки Fn), её настройки Touch Bar и кнопки Fn один раз откатываются (restore-touchbar.sh).
 # Откат: ./scripts/uninstall.sh
 set -euo pipefail
 
@@ -34,16 +34,9 @@ say() { printf '• %s\n' "$*"; }
 [ -x /usr/bin/python3 ] || { echo "Не найден /usr/bin/python3 (ставится вместе с Xcode Command Line Tools)." >&2; exit 1; }
 [ -d "$PREBUILT" ] || command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
 
-mkdir -p "$SUPPORT/bin" "$SUPPORT/backup" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
+mkdir -p "$SUPPORT/bin" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
 
-# 1. Резервная копия штатных настроек Fn — один раз, до первых изменений.
-BK="$SUPPORT/backup/touchbar.agent.plist"
-if [ ! -f "$BK" ]; then
-  defaults export com.apple.touchbar.agent "$BK" 2>/dev/null || /usr/bin/python3 -I -c "import plistlib;plistlib.dump({},open('$BK','wb'))"
-  say "сохранены исходные настройки Touch Bar"
-fi
-
-# 2. Приложение.
+# 1. Приложение.
 if [ -d "$PREBUILT" ]; then
   say "приложение: готовая сборка из релиза"
   rm -rf "$APP.new" && cp -R "$PREBUILT" "$APP.new"
@@ -53,21 +46,25 @@ else
   rm -rf "$APP.new" && cp -R "$ROOT/build/TouchBarLayers.app" "$APP.new"
 fi
 
-# 3. Рабочая копия сборщика и скриптов (папку проекта после установки можно двигать).
+# 2. Рабочая копия сборщика и скриптов (папку проекта после установки можно двигать).
 say "копирование файлов"
 rm -rf "$RUNTIME.new" && mkdir -p "$RUNTIME.new/scripts" "$RUNTIME.new/config"
 cp -R "$ROOT/ai-quota.mjs" "$ROOT/lib" "$RUNTIME.new/"
 cp "$ROOT/config/settings.json" "$ROOT/config/profiles.json" "$RUNTIME.new/config/"
-cp "$ROOT"/scripts/{claude-probe.py,claude-statusline.mjs,claude-cli.sh,tbl-switch.sh,make-quick-actions.mjs} "$RUNTIME.new/scripts/"
+cp "$ROOT"/scripts/{claude-probe.py,claude-statusline.mjs,claude-cli.sh} "$RUNTIME.new/scripts/"
 cp "$ROOT/scripts/claude-statusline.mjs" "$SUPPORT/bin/"
 [ -f "$SUPPORT/settings.json" ] || cp "$ROOT/config/settings.json" "$SUPPORT/settings.json"
+# Свою раскладку не затираем: стандартную кладём, только если своей нет (или по --reset-profiles).
+# A layout that still equals the default of the installed version was never edited, so it gets the new default.
+if [ ! -f "$SUPPORT/profiles.json" ] || [ "${1:-}" = "--reset-profiles" ] || cmp -s "$RUNTIME/config/profiles.json" "$SUPPORT/profiles.json"; then cp "$ROOT/config/profiles.json" "$SUPPORT/profiles.json"; fi
 
-# 4. Останавливаем старые агенты, подменяем файлы, запускаем заново.
+# 3. Останавливаем старые агенты, подменяем файлы, запускаем заново.
 #    Если дальше что-то сломается, агенты всё равно поднимутся (trap), чтобы Touch Bar не остался без приложения.
-# Какие агенты запускать. Проверку Claude включаем, только если строка состояния Claude Code наша (см. шаг 6).
+# Какие агенты запускать. Проверку Claude включаем, только если строка состояния Claude Code наша (см. шаг 5).
 AGENT_LIST="quota app"
 start_agents() {
   for a in $AGENT_LIST; do
+    launchctl enable "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null || true # агент мог быть отключён раньше, тогда bootstrap падает
     launchctl bootstrap "gui/$UIDN" "$AGENTS/com.touchbarlayers.$a.plist" 2>/dev/null || true
   done
 }
@@ -88,11 +85,15 @@ rm -rf "$APP" "$RUNTIME"; mv "$APP.new" "$APP"; mv "$RUNTIME.new" "$RUNTIME"
 render() { sed -e "s#__NODE__#$NODE#g" -e "s#__DIR__#$RUNTIME#g" -e "s#__APP__#$APP#g" -e "s#__HOME__#$HOME#g" "$1" > "$2"; }
 for a in app quota claude-probe; do render "$ROOT/com.touchbarlayers.$a.plist" "$AGENTS/com.touchbarlayers.$a.plist"; done
 
-# 5. Кнопки меню Fn (не трогает уже существующие одинаковые — галочки сохраняются).
-say "кнопки меню Fn"
-"$NODE" "$RUNTIME/scripts/make-quick-actions.mjs" "$@"
+# 4. Миграция со старой версии: возвращаем настройки Touch Bar и убираем кнопки Fn, один раз.
+#    Приложение уже остановлено (шаг 3): при запуске оно переписывает эти настройки.
+if [ -f "$SUPPORT/quick-actions.json" ]; then
+  say "старая версия: возвращаю настройки Touch Bar и убираю кнопки Fn"
+  /bin/bash "$ROOT/scripts/restore-touchbar.sh"
+  rm -f "$SUPPORT/quick-actions.json" "$SUPPORT/state.json" "$SUPPORT/bin/tbl-switch.sh"
+fi
 
-# 6. Команда claude и строка состояния Claude Code.
+# 5. Команда claude и строка состояния Claude Code.
 CL="$HOME/.local/bin/claude"
 if [ ! -e "$CL" ] || grep -q "touchbar-layers\|Claude Code, который уже лежит" "$CL" 2>/dev/null; then
   mkdir -p "$HOME/.local/bin"; cp "$ROOT/scripts/claude-cli.sh" "$CL"; chmod +x "$CL"
@@ -124,8 +125,8 @@ case $CLAUDE_RC in
      say "не удалось подключить строку состояния Claude Code (проверьте ~/.claude/settings.json); проверка Claude выключена, остальное установлено" ;;
 esac
 
-# 7. Запуск.
+# 6. Запуск.
 trap - ERR
 start_agents
 verify_agents || exit 1
-say "готово. Если появились новые кнопки Fn, включите их: Системные настройки → Основные → Объекты входа и расширения → Расширения → Быстрые действия → Touch Bar."
+say "готово. Нажмите TBL в Control Strip. Если кнопки нет: Системные настройки → Клавиатура → Настройки Touch Bar → Показывать Control Strip."
