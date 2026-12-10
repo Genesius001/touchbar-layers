@@ -1,0 +1,16 @@
+"need" = "%s wird benötigt, wurde aber nicht gefunden. Installiere es und versuche es erneut.";
+"app" = "App wird vorbereitet";
+"files" = "Dateien werden kopiert";
+"agents_failed" = "Fehler: Hintergrundprozesse wurden nicht gestartet: %s. Protokolle: %s";
+"install_error" = "Installation fehlgeschlagen, Hintergrundprozesse werden neu gestartet";
+"restore" = "Touch Bar-Einstellungen und Fn-Tasten der alten Version werden zurückgesetzt";
+"sudo_hint" = "Um die Touch Bar-Einstellungen anzuwenden, führe Folgendes aus: %s";
+"status_busy" = "Claude Code verwendet bereits eine andere Statuszeile. Sie wurde nicht geändert, daher bleibt die Claude-Kachel leer.";
+"status_ok" = "Statuszeile von Claude Code verbunden";
+"status_fail" = "Die Statuszeile von Claude Code konnte nicht verbunden werden. Prüfe %s. Alles andere ist installiert.";
+"done" = "Fertig. Tippe im Control Strip auf TBL. Falls es fehlt, aktiviere das Einblenden des Control Strip unter Systemeinstellungen > Tastatur > Touch Bar-Einstellungen.";
+"stopping" = "Hintergrundprozesse werden gestoppt";
+"removing" = "App, Statuszeile von Claude Code, Einstellungen, Cache und Protokolle werden entfernt";
+"dry_done" = "Probelauf, es wurde nichts geändert";
+"removed" = "TouchBar Layers wurde entfernt";
+"claude_missing" = "Claude Code wurde nicht gefunden. Öffne die Claude-App einmal und versuche es erneut.";

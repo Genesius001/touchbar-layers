@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "현재 위치의 날씨를 표시하는 데 사용됩니다. 위치는 약 11km 단위로 반올림되며 날씨 서비스에만 전송됩니다.";

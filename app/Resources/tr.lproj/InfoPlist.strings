@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Bulunduğunuz yerin hava durumunu göstermek için kullanılır. Konumunuz yaklaşık 11 km'ye yuvarlanır ve yalnızca hava durumu servisine gönderilir.";

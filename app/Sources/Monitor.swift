@@ -29,14 +29,14 @@ enum MonitorData {
     static func format(_ v: Double, _ fmt: String) -> String {
         switch fmt {
         case "btc", "usd":  // цена в долларах: $48.5K, $312, $2.41, $0.1234
-            if v >= 1000 { return String(format: "$%.1fK", v / 1000) }
-            if v >= 100 { return String(format: "$%.0f", v) }
-            return v >= 1 ? String(format: "$%.2f", v) : String(format: "$%.4f", v)
+            if v >= 1000 { return String(format: "$%.1fK", locale: .autoupdatingCurrent, v / 1000) }
+            if v >= 100 { return String(format: "$%.0f", locale: .autoupdatingCurrent, v) }
+            return v >= 1 ? String(format: "$%.2f", locale: .autoupdatingCurrent, v) : String(format: "$%.4f", locale: .autoupdatingCurrent, v)
         case "temp":  // the source is always Celsius
             let unit = UnitTemperature(forLocale: .autoupdatingCurrent, usage: .weather)
             let r = Int(Measurement(value: v, unit: UnitTemperature.celsius).converted(to: unit).value.rounded())
             return "\(r == 0 ? 0 : r)\(unit.symbol)"
-        default: return v >= 100 ? String(format: "%.1f", v) : String(format: "%.2f", v)
+        default: return v >= 100 ? String(format: "%.1f", locale: .autoupdatingCurrent, v) : String(format: "%.2f", locale: .autoupdatingCurrent, v)
         }
     }
 }
@@ -66,7 +66,7 @@ final class ValueView: NSStackView {
 
     func update(_ data: [String: MonitorField], now: Date = Date()) {
         guard let f = data[source], let v = f.value else {
-            set("N/A", .systemGray); return
+            set(tr("N/A"), .systemGray); return
         }
         let age = QuotaLogic.date(f.fetchedAt).map { now.timeIntervalSince($0) } ?? .infinity
         let stale = age > MonitorData.staleAfter
@@ -209,8 +209,8 @@ enum Disk {
     }
     static func format(_ b: Int64) -> String {
         let gb = Double(b) / 1_000_000_000   // как в Finder: десятичные ГБ
-        let unit = Locale.current.language.languageCode?.identifier == "ru" ? "ГБ" : "GB"
-        return "\(Int(gb.rounded())) \(unit)"  // целое число гигабайт
+        return Measurement(value: gb.rounded(), unit: UnitInformationStorage.gigabytes)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided).locale(Language.locale))
     }
 }
 

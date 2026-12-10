@@ -1,0 +1,16 @@
+"need" = "Cần có %s nhưng không tìm thấy. Hãy cài đặt rồi thử lại.";
+"app" = "Đang chuẩn bị ứng dụng";
+"files" = "Đang sao chép tệp";
+"agents_failed" = "Lỗi: tiến trình nền không khởi động: %s. Nhật ký: %s";
+"install_error" = "Cài đặt thất bại, đang khởi động lại các tiến trình nền";
+"restore" = "Đang hoàn tác cài đặt Touch Bar và các nút Fn của phiên bản cũ";
+"sudo_hint" = "Để áp dụng cài đặt Touch Bar, hãy chạy: %s";
+"status_busy" = "Claude Code đang dùng một dòng trạng thái khác. Dòng đó được giữ nguyên nên ô Claude sẽ trống.";
+"status_ok" = "Đã kết nối dòng trạng thái của Claude Code";
+"status_fail" = "Không thể kết nối dòng trạng thái của Claude Code. Hãy kiểm tra %s. Mọi thứ khác đã được cài đặt.";
+"done" = "Xong. Chạm vào TBL trên Control Strip. Nếu không thấy, hãy bật hiển thị Control Strip trong Cài đặt hệ thống > Bàn phím > Cài đặt Touch Bar.";
+"stopping" = "Đang dừng các tiến trình nền";
+"removing" = "Đang xóa ứng dụng, dòng trạng thái của Claude Code, cài đặt, bộ nhớ đệm và nhật ký";
+"dry_done" = "Chạy thử, không có gì thay đổi";
+"removed" = "Đã gỡ bỏ TouchBar Layers";
+"claude_missing" = "Không tìm thấy Claude Code. Hãy mở ứng dụng Claude một lần rồi thử lại.";
