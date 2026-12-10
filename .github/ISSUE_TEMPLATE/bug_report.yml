@@ -1,0 +1,54 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What did you expect, and what happened instead? A photo of the Touch Bar helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model
+      placeholder: MacBook Pro 13" 2020, M1
+    validations:
+      required: true
+  - type: dropdown
+    id: chip
+    attributes:
+      label: Chip
+      options: [Apple Silicon, Intel]
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.2"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TouchBar Layers version
+      placeholder: v0.1.0 or commit
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it?
+      options: [Prebuilt release (curl), Built from source, Other]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Anything relevant from the app logs. Remove anything private.
+      render: text

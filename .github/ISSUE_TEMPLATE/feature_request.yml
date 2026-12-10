@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest a new tile, layer or provider
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to see?
+      description: Describe the tile, layer or provider and why it is useful to you.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything else?
+      description: Mockups, links to APIs, or how you work around it today.
