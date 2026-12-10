@@ -56,12 +56,15 @@ enum QuotaLogic {
 
     static func duration(_ t: TimeInterval?) -> String {
         guard let t else { return "—" }
-        if t <= 0 { return "0m" }
-        let total = Int((t / 60).rounded(.up))
-        let d = total / 1440, h = (total % 1440) / 60, m = total % 60
-        if d > 0 { return h > 0 ? "\(d)d \(h)h" : "\(d)d" }
-        if h > 0 { return m > 0 ? "\(h)h \(String(format: "%02d", m))m" : "\(h)h" }
-        return "\(m)m"
+        var minutes = max(0, Int((t / 60).rounded(.up)))
+        if minutes >= 1440 { minutes -= minutes % 60 } // days and hours only
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow).locale(Language.locale))
+    }
+
+    // "5h", or "Opus 7d" when the limit covers one model: the length is always the last word.
+    static func label(_ w: QuotaWindow) -> String {
+        guard let m = w.minutes else { return w.label }
+        return (w.label.split(separator: " ").dropLast().map(String.init) + [duration(m * 60)]).joined(separator: " ")
     }
 }
 
@@ -116,7 +119,7 @@ final class WindowView: NSStackView {
         let expired = resetAt.map { $0 <= now } ?? false
         let dim = stale || expired
         let c = dim ? NSColor.systemGray : QuotaLogic.color(remaining: w.remainingPercent)
-        setIfChanged(label, w.label)
+        setIfChanged(label, QuotaLogic.label(w))
         setIfChanged(percent, "\(dim ? "~" : "")\(Int(w.remainingPercent.rounded()))%")
         if percent.textColor != c { percent.textColor = c }
         bar.fraction = CGFloat(w.remainingPercent / 100)
@@ -129,7 +132,7 @@ final class WindowView: NSStackView {
 final class QuotaView: NSStackView {
     let provider: String
     private var rows: [WindowView] = []
-    private let na = NSTextField(labelWithString: "N/A")
+    private let na = NSTextField(labelWithString: tr("N/A"))
 
     init(provider: String) {
         self.provider = provider

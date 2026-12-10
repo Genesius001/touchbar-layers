@@ -28,30 +28,30 @@ fi
 # Готовое приложение из релиза (prebuilt/) ставим без сборки; иначе собираем из исходников.
 PREBUILT="$ROOT/prebuilt/TouchBarLayers.app"
 UIDN="$(id -u)"
-say() { printf '• %s\n' "$*"; }
+TBL_RES="$ROOT/app/Resources"; . "$ROOT/scripts/l10n.sh"
+say() { printf '• '; t "$@"; }
 
-[ -n "$NODE" ] && [ -x "$NODE" ] || { echo "Не найден Node.js 18+. Поставьте Node (например, с nodejs.org) или укажите путь в TBL_NODE." >&2; exit 1; }
-[ -x /usr/bin/python3 ] || { echo "Не найден /usr/bin/python3 (ставится вместе с Xcode Command Line Tools)." >&2; exit 1; }
-[ -d "$PREBUILT" ] || command -v swiftc >/dev/null || { echo "Не найден swiftc (нужен Xcode или Command Line Tools)." >&2; exit 1; }
+[ -n "$NODE" ] && [ -x "$NODE" ] || { t need "Node.js 18+ (nodejs.org, TBL_NODE)" >&2; exit 1; }
+[ -x /usr/bin/python3 ] || { t need "python3 (Xcode Command Line Tools)" >&2; exit 1; }
+[ -d "$PREBUILT" ] || command -v swiftc >/dev/null || { t need "swiftc (Xcode Command Line Tools)" >&2; exit 1; }
 
 mkdir -p "$SUPPORT/bin" "$SUPPORT/probe" "$AGENTS" "$HOME/Library/Logs"
 
 # 1. Приложение.
+say app
 if [ -d "$PREBUILT" ]; then
-  say "приложение: готовая сборка из релиза"
   rm -rf "$APP.new" && cp -R "$PREBUILT" "$APP.new"
 else
-  say "сборка приложения"
   "$ROOT/scripts/build-app.sh" >/dev/null
   rm -rf "$APP.new" && cp -R "$ROOT/build/TouchBarLayers.app" "$APP.new"
 fi
 
 # 2. Рабочая копия сборщика и скриптов (папку проекта после установки можно двигать).
-say "копирование файлов"
+say files
 rm -rf "$RUNTIME.new" && mkdir -p "$RUNTIME.new/scripts" "$RUNTIME.new/config"
 cp -R "$ROOT/ai-quota.mjs" "$ROOT/lib" "$RUNTIME.new/"
 cp "$ROOT/config/settings.json" "$ROOT/config/profiles.json" "$RUNTIME.new/config/"
-cp "$ROOT"/scripts/{claude-probe.py,claude-statusline.mjs,claude-cli.sh} "$RUNTIME.new/scripts/"
+cp "$ROOT"/scripts/{claude-probe.py,claude-statusline.mjs,claude-cli.sh,l10n.sh} "$RUNTIME.new/scripts/"
 cp "$ROOT/scripts/claude-statusline.mjs" "$SUPPORT/bin/"
 [ -f "$SUPPORT/settings.json" ] || cp "$ROOT/config/settings.json" "$SUPPORT/settings.json"
 # Свою раскладку не затираем: стандартную кладём, только если своей нет (или по --reset-profiles).
@@ -71,14 +71,14 @@ start_agents() {
 # Проверяем, что агенты действительно запущены: иначе сообщаем об ошибке и выходим с ненулевым кодом.
 verify_agents() {
   local bad=""
-  for a in $AGENT_LIST; do launchctl print "gui/$UIDN/com.touchbarlayers.$a" >/dev/null 2>&1 || bad="$bad $a"; done
+  for a in $AGENT_LIST; do launchctl print "gui/$UIDN/com.touchbarlayers.$a" >/dev/null 2>&1 || bad="${bad:+$bad, }$a"; done
   if [ -n "$bad" ]; then
-    echo "Ошибка: не запустились фоновые процессы:$bad. Журналы: ~/Library/Logs/touchbar-layers-*.log" >&2
+    t agents_failed "$bad" "~/Library/Logs/touchbar-layers-*.log" >&2
     return 1
   fi
 }
-trap 'echo "Ошибка установки, возвращаю фоновые процессы" >&2; start_agents' ERR
-AGENT_LIST="quota app claude-probe"  # если что-то сломается до шага 6, поднимем то, что было
+trap 't install_error >&2; start_agents' ERR
+AGENT_LIST="quota app claude-probe"  # если что-то сломается до шага 5, поднимем то, что было
 for a in app quota claude-probe; do launchctl bootout "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null || true; done
 rm -rf "$APP" "$RUNTIME"; mv "$APP.new" "$APP"; mv "$RUNTIME.new" "$RUNTIME"
 
@@ -88,7 +88,6 @@ for a in app quota claude-probe; do render "$ROOT/com.touchbarlayers.$a.plist" "
 # 4. Миграция со старой версии: возвращаем настройки Touch Bar и убираем кнопки Fn, один раз.
 #    Приложение уже остановлено (шаг 3): при запуске оно переписывает эти настройки.
 if [ -f "$SUPPORT/quick-actions.json" ]; then
-  say "старая версия: возвращаю настройки Touch Bar и убираю кнопки Fn"
   /bin/bash "$ROOT/scripts/restore-touchbar.sh"
   rm -f "$SUPPORT/quick-actions.json" "$SUPPORT/state.json" "$SUPPORT/bin/tbl-switch.sh"
 fi
@@ -109,24 +108,23 @@ d = json.load(open(p)) if os.path.exists(p) else {}
 cmd = f'"{sys.argv[1]}" "{sys.argv[2]}"'
 cur = (d.get('statusLine') or {}).get('command', '')
 if cur and 'touchbar-layers' not in cur:
-    print('• строка состояния Claude Code уже занята другой командой: не трогаю, плитка Claude будет пустой')
     sys.exit(3)
 elif cur != cmd:
     if os.path.exists(p) and not os.path.exists(p + '.tbl-backup'): shutil.copy(p, p + '.tbl-backup')
     os.makedirs(os.path.dirname(p), exist_ok=True)
     d['statusLine'] = {'type': 'command', 'command': cmd}
     json.dump(d, open(p, 'w'), indent=2)
-    print('• строка состояния Claude Code подключена')
+    sys.exit(4)
 PY
 case $CLAUDE_RC in
   0) AGENT_LIST="quota app claude-probe" ;;
-  3) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist" ;;
-  *) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"
-     say "не удалось подключить строку состояния Claude Code (проверьте ~/.claude/settings.json); проверка Claude выключена, остальное установлено" ;;
+  4) AGENT_LIST="quota app claude-probe"; say status_ok ;;
+  3) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"; say status_busy ;;
+  *) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"; say status_fail "~/.claude/settings.json" ;;
 esac
 
 # 6. Запуск.
 trap - ERR
 start_agents
 verify_agents || exit 1
-say "готово. Нажмите TBL в Control Strip. Если кнопки нет: Системные настройки → Клавиатура → Настройки Touch Bar → Показывать Control Strip."
+say done

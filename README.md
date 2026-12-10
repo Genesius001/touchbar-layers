@@ -152,6 +152,10 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 - Add apps to the Apps layer with `{ "type": "appIcon", "app": "/Applications/Slack.app", "width": 40, "onTap": { "action": "launchApp", "app": "/Applications/Slack.app" } }`. Apps that are not installed are skipped.
 - `flexibleSpace` pushes the tiles around it apart, which is how the Status layer gets its left, centre and right groups.
 
+**Language.** The app and its install scripts follow your system language (25 languages, English otherwise). To use another one, pick it under **Language** in the menu bar item.
+
+![Status layer in Urdu](docs/screens/status-urdu.png)
+
 **`settings.json`** controls weather: `"location": {"auto": true}` to follow your Mac's location, or `"auto": false` with a fixed `"weather": {"name": "Berlin", "lat": 52.52, "lon": 13.41}`.
 
 ## Privacy and costs, honestly
@@ -167,7 +171,7 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 
 - **Private API.** Custom layers use Apple's private `DFRFoundation` framework (the same approach as MTMR and Pock). It works on macOS 15 but may break in a future release. No SIP changes, no code injection.
 - **Ad‑hoc signing.** The app is built locally and signed ad hoc. After a rebuild macOS may ask for the location permission again.
-- Code comments and installer messages are partly in Russian. Translations are welcome.
+- Code comments are partly in Russian. The interface translations have not been reviewed by native speakers; corrections are welcome in `app/Resources/<language>.lproj`.
 
 ## Development
 
@@ -189,7 +193,7 @@ config/             default profiles and settings
 
 ## Contributing
 
-Issues and pull requests are welcome, especially new tile types, other AI providers, English translations of comments and messages, and testing on other Touch Bar Macs.
+Issues and pull requests are welcome, especially new tile types, other AI providers, English translations of comments, and testing on other Touch Bar Macs.
 
 ## License
 

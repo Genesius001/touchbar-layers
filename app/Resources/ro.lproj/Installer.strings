@@ -1,0 +1,16 @@
+"need" = "%s este necesar, dar nu a fost găsit. Instalați-l și încercați din nou.";
+"app" = "Se pregătește aplicația";
+"files" = "Se copiază fișierele";
+"agents_failed" = "Eroare: procesele din fundal nu au pornit: %s. Jurnale: %s";
+"install_error" = "Instalarea a eșuat, se repornesc procesele din fundal";
+"restore" = "Se anulează configurările Touch Bar și butoanele Fn ale versiunii vechi";
+"sudo_hint" = "Pentru a aplica configurările Touch Bar, rulați: %s";
+"status_busy" = "Claude Code folosește deja altă linie de stare. Nu a fost modificată, așa că spațiul Claude va rămâne gol.";
+"status_ok" = "Linia de stare Claude Code a fost conectată";
+"status_fail" = "Linia de stare Claude Code nu a putut fi conectată. Verificați %s. Restul este instalat.";
+"done" = "Gata. Atingeți TBL în Control Strip. Dacă lipsește, activați afișarea Control Strip în Configurări sistem > Tastatură > Configurări Touch Bar.";
+"stopping" = "Se opresc procesele din fundal";
+"removing" = "Se elimină aplicația, linia de stare Claude Code, configurările, memoria cache și jurnalele";
+"dry_done" = "Rulare de probă, nu s-a schimbat nimic";
+"removed" = "TouchBar Layers a fost eliminat";
+"claude_missing" = "Claude Code nu a fost găsit. Deschideți o dată aplicația Claude și încercați din nou.";

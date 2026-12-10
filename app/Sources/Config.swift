@@ -52,6 +52,37 @@ func color(_ s: String?) -> NSColor {
     return NSColor(srgbRed: c[0] / 255, green: c[1] / 255, blue: c[2] / 255, alpha: c.count > 3 ? c[3] : 1)
 }
 
+// The app's language: the system one, or the one picked in the menu. The choice lives in the app's own
+// AppleLanguages default, which macOS also honours for the parts it draws itself.
+enum Language {
+    static let key = "AppleLanguages"
+    static var all: [String] { Bundle.main.localizations.filter { $0 != "Base" }.sorted { name($0).localizedStandardCompare(name($1)) == .orderedAscending } }
+    static var picked: String? {
+        (Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) }?[key] as? [String])?.first
+    }
+    static func name(_ code: String) -> String {
+        let l = Locale(identifier: code)
+        return l.localizedString(forIdentifier: code)?.capitalized(with: l) ?? code
+    }
+    static func pick(_ code: String?) {
+        if let code { UserDefaults.standard.set([code], forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
+        strings = load()
+    }
+
+    // For units such as "1h 44m", which Foundation translates itself.
+    static var locale: Locale { Locale(identifier: strings.bundleURL.deletingPathExtension().lastPathComponent) }
+
+    private(set) static var strings = load()
+    private static func load() -> Bundle {
+        let wanted = (UserDefaults.standard.stringArray(forKey: key) ?? []) + ["en"]
+        let code = Bundle.preferredLocalizations(from: Bundle.main.localizations, forPreferences: wanted).first ?? "en"
+        return Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+    }
+}
+
+// Unknown keys come back unchanged, so custom layer names from profiles.json stay as written.
+func tr(_ key: String) -> String { Language.strings.localizedString(forKey: key, value: key, table: nil) }
+
 func log(_ s: String) {
     FileHandle.standardError.write("\(ISO8601DateFormatter().string(from: Date())) \(s)\n".data(using: .utf8)!)
 }

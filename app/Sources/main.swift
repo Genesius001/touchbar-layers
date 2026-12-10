@@ -286,7 +286,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     func cycleButton() -> NSButton {
         let button = NSButton(title: "TBL", target: self, action: #selector(cycle))
-        button.setAccessibilityLabel("Touch Bar layers")
+        button.setAccessibilityLabel(tr("Touch Bar layers"))
         button.widthAnchor.constraint(equalToConstant: 55).isActive = true // default 72 pushes the last app icon out
         return button
     }
@@ -306,22 +306,33 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     func updateStatusMenu() {
         guard let si = statusItem else { return }
-        let ru = Locale.current.language.languageCode?.identifier == "ru"
-        si.button?.title = active.map { "TBL--\(profile($0)?.name ?? $0)" } ?? "TBL"
+        si.button?.title = active.map { "TBL--\(tr(profile($0)?.name ?? $0))" } ?? "TBL"
         let m = NSMenu()
-        let normal = NSMenuItem(title: ru ? "Обычный" : "Normal", action: #selector(pick(_:)), keyEquivalent: "")
+        let normal = NSMenuItem(title: tr("Normal"), action: #selector(pick(_:)), keyEquivalent: "")
         normal.target = self
         normal.state = active == nil ? .on : .off
         m.addItem(normal)
         for p in config.profiles {
-            let it = NSMenuItem(title: p.name, action: #selector(pick(_:)), keyEquivalent: "")
+            let it = NSMenuItem(title: tr(p.name), action: #selector(pick(_:)), keyEquivalent: "")
             it.representedObject = p.id
             it.target = self
             it.state = p.id == active ? .on : .off
             m.addItem(it)
         }
         m.addItem(.separator())
-        let q = NSMenuItem(title: ru ? "Выйти" : "Quit", action: #selector(quit), keyEquivalent: "q")
+        let lang = NSMenuItem(title: tr("Language"), action: nil, keyEquivalent: "")
+        lang.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil) // findable in any language
+        lang.submenu = NSMenu()
+        for code in [nil] + Language.all {
+            let it = NSMenuItem(title: code.map(Language.name) ?? tr("System default"), action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            it.representedObject = code
+            it.target = self
+            it.state = code == Language.picked ? .on : .off
+            lang.submenu?.addItem(it)
+        }
+        m.addItem(lang)
+        m.addItem(.separator())
+        let q = NSMenuItem(title: tr("Quit"), action: #selector(quit), keyEquivalent: "q")
         q.target = self
         m.addItem(q)
         si.menu = m
@@ -329,6 +340,13 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     @objc func pick(_ sender: NSMenuItem) {
         select(sender.representedObject as? String)
+    }
+
+    @objc func pickLanguage(_ sender: NSMenuItem) {
+        Language.pick(sender.representedObject as? String)
+        trayItem?.view.setAccessibilityLabel(tr("Touch Bar layers"))
+        closePanel()
+        apply()
     }
 
     @objc func quit() { NSApp.terminate(nil) }

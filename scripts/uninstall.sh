@@ -13,10 +13,12 @@ DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 DRYARG=(); [ $DRY = 1 ] && DRYARG=(--dry-run)
 SUPPORT="$HOME/Library/Application Support/touchbar-layers"
 UIDN="$(id -u)"
-do_() { if [ $DRY = 1 ]; then printf '  [пробно] %s\n' "$*"; else eval "$@"; fi; }
-say() { printf '• %s\n' "$*"; }
+do_() { if [ $DRY = 1 ]; then printf '  [--dry-run] %s\n' "$*"; else eval "$@"; fi; }
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TBL_RES="$ROOT/app/Resources"; . "$ROOT/scripts/l10n.sh"
+say() { printf '• '; t "$@"; }
 
-say "останавливаю фоновые процессы"
+say stopping
 for a in app claude-probe quota; do
   do_ "launchctl bootout gui/$UIDN/com.touchbarlayers.$a 2>/dev/null || true"
   do_ "rm -f '$HOME/Library/LaunchAgents/com.touchbarlayers.$a.plist'"
@@ -27,13 +29,13 @@ if [ -f "$SUPPORT/quick-actions.json" ]; then
   /bin/bash "$(dirname "$0")/restore-touchbar.sh" ${DRYARG[@]+"${DRYARG[@]}"}
 fi
 
-say "строка состояния Claude Code и команда claude"
+say removing
 do_ "/usr/bin/python3 -I -c \"import json,os;p=os.path.expanduser('~/.claude/settings.json');d=json.load(open(p)) if os.path.exists(p) else {};c=(d.get('statusLine') or {}).get('command','');(d.pop('statusLine',None),json.dump(d,open(p,'w'),indent=2)) if 'touchbar-layers' in c else None\""
 CL="$HOME/.local/bin/claude"
 grep -q "Claude Code, который уже лежит" "$CL" 2>/dev/null && do_ "rm -f '$CL'"
 
-say "удаляю приложение, настройки, кэш и журналы"
 do_ "rm -rf '$SUPPORT' '$HOME/Library/Caches/touchbar-layers'"
 do_ "rm -f '$HOME'/Library/Logs/touchbar-layers-*.log"
+do_ "defaults delete com.touchbarlayers.app 2>/dev/null || true" # the language picked in the menu
 
-[ $DRY = 1 ] && say "это был пробный запуск, ничего не изменено" || say "готово: TouchBar Layers удалён"
+[ $DRY = 1 ] && say dry_done || say removed

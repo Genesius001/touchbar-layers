@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Används för att visa vädret där du är. Din plats avrundas till cirka 11 km och skickas bara till vädertjänsten.";

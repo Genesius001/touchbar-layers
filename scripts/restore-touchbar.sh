@@ -8,11 +8,13 @@ set -uo pipefail
 
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 SUPPORT="$HOME/Library/Application Support/touchbar-layers"
-do_() { if [ $DRY = 1 ]; then printf '  [пробно] %s\n' "$*"; else eval "$@"; fi; }
-say() { printf '• %s\n' "$*"; }
+do_() { if [ $DRY = 1 ]; then printf '  [--dry-run] %s\n' "$*"; else eval "$@"; fi; }
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TBL_RES="$ROOT/app/Resources"; . "$ROOT/scripts/l10n.sh"
+say() { printf '• '; t "$@"; }
 RC=0
 
-say "возвращаю штатные настройки Touch Bar и Fn"
+say restore
 BK="$SUPPORT/backup/touchbar.agent.plist"
 DRYFLAG=$DRY BK="$BK" /usr/bin/python3 -I - <<'PY'
 # Возвращаем ровно то, что было до установки: ключ был — пишем его, ключа не было — удаляем.
@@ -23,7 +25,7 @@ if os.path.exists(bk):
 else:  # No backup: drop both keys so macOS uses its defaults. Writing 'app' would hide the Control Strip.
     d = {}
 def run(*cmd):
-    print(('  [пробно] ' if dry else '  ') + ' '.join(cmd))
+    print(('  [--dry-run] ' if dry else '  ') + ' '.join(cmd))
     if not dry: subprocess.run(cmd, stderr=subprocess.DEVNULL)
 for key in ('PresentationModeGlobal', 'PresentationModeFnModes'):
     if key not in d:
@@ -36,7 +38,6 @@ for key in ('PresentationModeGlobal', 'PresentationModeFnModes'):
 PY
 [ $? = 0 ] || RC=1
 
-say "удаляю кнопки меню Fn"
 TITLES=()
 for wf in "$HOME/Library/Services"/*.workflow; do
   [ -e "$wf" ] || continue
@@ -51,7 +52,7 @@ DRYFLAG=$DRY MANIFEST="$SUPPORT/quick-actions.json" /usr/bin/python3 -I - ${TITL
 import os, plistlib, subprocess, sys
 import json
 if os.environ.get('DRYFLAG') == '1':
-    print('  [пробно] убрать из списка служб записи наших кнопок')
+    print('  [--dry-run] defaults import pbs - (Fn buttons)')
     sys.exit(0)
 titles = set(t for t in sys.argv[1:] if t)
 try: titles |= set(json.load(open(os.environ['MANIFEST'])).get('titles', []))
@@ -62,12 +63,11 @@ mid = lambda k: k[len('(null) - '):-len(' - runWorkflowAsService')]
 gone = [k for k in st if k.startswith('(null) - ') and k.endswith(' - runWorkflowAsService') and mid(k) in titles]
 for k in gone: del st[k]
 subprocess.run(['defaults', 'import', 'pbs', '-'], input=plistlib.dumps(d), check=True)
-print('  убрано записей из списка служб:', len(gone))
 PY
 [ $? = 0 ] || RC=1
 do_ "/System/Library/CoreServices/pbs -flush"
 do_ "killall ControlStrip 2>/dev/null || true"
 
 # sudo из скрипта не запускаем: без этого восстановленные настройки не вступают в силу (проверено, killall ControlStrip мало).
-say "чтобы настройки Touch Bar вступили в силу, выполните: sudo pkill TouchBarServer"
+say sudo_hint "sudo pkill TouchBarServer"
 exit $RC
