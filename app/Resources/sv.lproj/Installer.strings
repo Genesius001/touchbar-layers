@@ -1,0 +1,16 @@
+"need" = "%s krävs men hittades inte. Installera det och försök igen.";
+"app" = "Förbereder appen";
+"files" = "Kopierar filer";
+"agents_failed" = "Fel: bakgrundsprocesser startade inte: %s. Loggar: %s";
+"install_error" = "Installationen misslyckades, startar om bakgrundsprocesserna";
+"restore" = "Återställer den gamla versionens Touch Bar-inställningar och Fn-knappar";
+"sudo_hint" = "Kör detta för att tillämpa Touch Bar-inställningarna: %s";
+"status_busy" = "Claude Code använder redan en annan statusrad. Den har inte ändrats, så Claude-rutan förblir tom.";
+"status_ok" = "Statusraden i Claude Code är ansluten";
+"status_fail" = "Det gick inte att ansluta statusraden i Claude Code. Kontrollera %s. Allt annat är installerat.";
+"done" = "Klart. Tryck på TBL i Control Strip. Om den saknas slår du på visning av Control Strip i Systeminställningar > Tangentbord > Touch Bar-inställningar.";
+"stopping" = "Stoppar bakgrundsprocesser";
+"removing" = "Tar bort appen, statusraden i Claude Code, inställningar, cache och loggar";
+"dry_done" = "Testkörning, inget har ändrats";
+"removed" = "TouchBar Layers har tagits bort";
+"claude_missing" = "Claude Code hittades inte. Öppna Claude-appen en gång och försök igen.";

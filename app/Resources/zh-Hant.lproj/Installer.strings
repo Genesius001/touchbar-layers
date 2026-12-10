@@ -1,0 +1,16 @@
+"need" = "需要 %s,但找不到。請安裝後再試一次。";
+"app" = "正在準備 App";
+"files" = "正在拷貝檔案";
+"agents_failed" = "錯誤:背景程序未啟動:%s。記錄檔:%s";
+"install_error" = "安裝失敗,正在重新啟動背景程序";
+"restore" = "正在還原舊版本的觸控列設定和 Fn 按鈕";
+"sudo_hint" = "若要套用觸控列設定,請執行:%s";
+"status_busy" = "Claude Code 已使用其他狀態列,已保持不變,因此 Claude 區塊會是空的。";
+"status_ok" = "已連接 Claude Code 狀態列";
+"status_fail" = "無法連接 Claude Code 狀態列。請檢查 %s。其餘項目已安裝。";
+"done" = "完成。請點一下功能列中的 TBL。如果沒有看到,請在「系統設定」>「鍵盤」>「觸控列設定」中開啟「顯示功能列」。";
+"stopping" = "正在停止背景程序";
+"removing" = "正在移除 App、Claude Code 狀態列、設定、快取和記錄檔";
+"dry_done" = "試執行,未做任何更改";
+"removed" = "TouchBar Layers 已移除";
+"claude_missing" = "找不到 Claude Code。請開啟一次 Claude App,然後再試一次。";

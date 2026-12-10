@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "用於顯示您所在地的天氣。您的位置會四捨五入至約 11 公里,且只會傳送給天氣服務。";

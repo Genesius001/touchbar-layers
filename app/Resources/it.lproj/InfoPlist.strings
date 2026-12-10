@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Serve a mostrare il meteo del luogo in cui ti trovi. La posizione viene arrotondata a circa 11 km e inviata solo al servizio meteo.";

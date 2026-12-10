@@ -1,0 +1,16 @@
+"need" = "%s è necessario ma non è stato trovato. Installalo e riprova.";
+"app" = "Preparazione dell’app";
+"files" = "Copia dei file";
+"agents_failed" = "Errore: processi in background non avviati: %s. Log: %s";
+"install_error" = "Installazione non riuscita, riavvio dei processi in background";
+"restore" = "Annullamento delle impostazioni della Touch Bar e dei pulsanti Fn della vecchia versione";
+"sudo_hint" = "Per applicare le impostazioni della Touch Bar, esegui: %s";
+"status_busy" = "Claude Code usa già un’altra riga di stato. Non è stata modificata, quindi il riquadro di Claude resterà vuoto.";
+"status_ok" = "Riga di stato di Claude Code collegata";
+"status_fail" = "Impossibile collegare la riga di stato di Claude Code. Controlla %s. Tutto il resto è installato.";
+"done" = "Fatto. Tocca TBL nella Control Strip. Se non c’è, attiva Mostra Control Strip in Impostazioni di Sistema > Tastiera > Impostazioni Touch Bar.";
+"stopping" = "Arresto dei processi in background";
+"removing" = "Rimozione dell’app, della riga di stato di Claude Code, delle impostazioni, della cache e dei log";
+"dry_done" = "Simulazione: non è stato modificato nulla";
+"removed" = "TouchBar Layers è stato rimosso";
+"claude_missing" = "Claude Code non è stato trovato. Apri una volta l’app Claude e riprova.";

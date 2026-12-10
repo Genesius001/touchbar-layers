@@ -1,0 +1,16 @@
+"need" = "%s is required but was not found. Install it and try again.";
+"app" = "Preparing the app";
+"files" = "Copying files";
+"agents_failed" = "Error: background processes did not start: %s. Logs: %s";
+"install_error" = "Installation failed, restarting the background processes";
+"restore" = "Undoing the Touch Bar settings and Fn buttons of the old version";
+"sudo_hint" = "To apply the Touch Bar settings, run: %s";
+"status_busy" = "Claude Code already uses another status line. It was left as is, so the Claude tile will stay empty.";
+"status_ok" = "Claude Code status line connected";
+"status_fail" = "Could not connect the Claude Code status line. Check %s. Everything else is installed.";
+"done" = "Done. Tap TBL in the Control Strip. If it is missing, turn on Show Control Strip in System Settings > Keyboard > Touch Bar Settings.";
+"stopping" = "Stopping background processes";
+"removing" = "Removing the app, the Claude Code status line, settings, cache and logs";
+"dry_done" = "Dry run, nothing was changed";
+"removed" = "TouchBar Layers has been removed";
+"claude_missing" = "Claude Code was not found. Open the Claude app once and try again.";

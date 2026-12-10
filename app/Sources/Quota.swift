@@ -56,12 +56,15 @@ enum QuotaLogic {
 
     static func duration(_ t: TimeInterval?) -> String {
         guard let t else { return "—" }
-        if t <= 0 { return "0m" }
-        let total = Int((t / 60).rounded(.up))
-        let d = total / 1440, h = (total % 1440) / 60, m = total % 60
-        if d > 0 { return h > 0 ? "\(d)d \(h)h" : "\(d)d" }
-        if h > 0 { return m > 0 ? "\(h)h \(String(format: "%02d", m))m" : "\(h)h" }
-        return "\(m)m"
+        var minutes = max(0, Int((t / 60).rounded(.up)))
+        if minutes >= 1440 { minutes -= minutes % 60 } // days and hours only
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow).locale(Language.locale))
+    }
+
+    // "5h", or "Opus 7d" when the limit covers one model: the length is always the last word.
+    static func label(_ w: QuotaWindow) -> String {
+        guard let m = w.minutes else { return w.label }
+        return (w.label.split(separator: " ").dropLast().map(String.init) + [duration(m * 60)]).joined(separator: " ")
     }
 }
 
@@ -116,7 +119,7 @@ final class WindowView: NSStackView {
         let expired = resetAt.map { $0 <= now } ?? false
         let dim = stale || expired
         let c = dim ? NSColor.systemGray : QuotaLogic.color(remaining: w.remainingPercent)
-        setIfChanged(label, w.label)
+        setIfChanged(label, QuotaLogic.label(w))
         setIfChanged(percent, "\(dim ? "~" : "")\(Int(w.remainingPercent.rounded()))%")
         if percent.textColor != c { percent.textColor = c }
         bar.fraction = CGFloat(w.remainingPercent / 100)
@@ -129,7 +132,7 @@ final class WindowView: NSStackView {
 final class QuotaView: NSStackView {
     let provider: String
     private var rows: [WindowView] = []
-    private let na = NSTextField(labelWithString: "N/A")
+    private let na = NSTextField(labelWithString: tr("N/A"))
 
     init(provider: String) {
         self.provider = provider
@@ -158,5 +161,96 @@ final class QuotaView: NSStackView {
         while rows.count > wins.count { rows.removeLast().removeFromSuperview() }
         let stale = QuotaLogic.isStale(p, now: now)
         for (r, w) in zip(rows, wins) { r.update(w, stale: stale, now: now) }
+    }
+}
+
+// A tool whose usage the AI layer can show. Adding a tool is one line here.
+struct Tool {
+    let id: String      // provider key in quota.json
+    let name: String    // a brand, not translated
+    let apps: [String]  // candidate app paths, first installed one wins
+
+    static let all = [
+        Tool(id: "claude", name: "Claude", apps: ["/Applications/Claude.app"]),
+        Tool(id: "codex", name: "Codex", apps: ["/Applications/Codex.app", "/Applications/ChatGPT.app"]),
+        Tool(id: "cursor", name: "Cursor", apps: ["/Applications/Cursor.app"]),
+    ]
+}
+
+// The AI layer: the tools that are available, one with its usage, or only icons with one usage opened.
+// Updated in place; the stack is rebuilt only when what it shows changes.
+final class ToolsView: NSStackView {
+    private final class Entry {
+        let tool: Tool
+        var app: String?
+        let image = NSImageView()
+        let quota: QuotaView
+        var icon: TapView?
+        var usage: TapView?
+        init(_ tool: Tool) { self.tool = tool; quota = QuotaView(provider: tool.id) }
+        func open() { if let app { Actions.run(ActionConfig(action: "launchApp", app: app, url: nil, profile: nil)) } }
+    }
+
+    private let entries = Tool.all.map(Entry.init)
+    private let none = QuotaView(provider: "")
+    private var selected: String?
+    private var single = false
+    private var cache: QuotaCache?
+
+    init() {
+        super.init(frame: .zero)
+        orientation = .horizontal
+        spacing = 6
+        alignment = .centerY
+        for e in entries {
+            e.image.imageScaling = .scaleProportionallyUpOrDown
+            e.image.translatesAutoresizingMaskIntoConstraints = false
+            e.image.widthAnchor.constraint(equalToConstant: 36).isActive = true
+            e.image.heightAnchor.constraint(equalToConstant: 30).isActive = true
+            let refresh = ActionConfig(action: "refreshQuota", app: nil, url: nil, profile: nil)
+            e.icon = TapView(content: e.image, run: { [weak self, weak e] in
+                guard let self, let e else { return }
+                if self.single {
+                    e.open()
+                } else {
+                    self.selected = self.selected == e.tool.id ? nil : e.tool.id
+                    self.update(self.cache)
+                }
+            }, runLong: nil)
+            e.usage = TapView(content: e.quota, run: { [weak e] in e?.open() }, runLong: { Actions.run(refresh) })
+            e.icon?.setAccessibilityElement(true)
+            e.icon?.setAccessibilityRole(.button)
+            e.icon?.setAccessibilityLabel(e.tool.name)
+        }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func update(_ cache: QuotaCache?, now: Date = Date()) {
+        self.cache = cache
+        for e in entries {
+            let path = e.tool.apps.first { FileManager.default.fileExists(atPath: $0) }
+            if e.image.image == nil || path != e.app {
+                e.image.image = path.map { NSWorkspace.shared.icon(forFile: URL(fileURLWithPath: $0).resolvingSymlinksInPath().path) }
+                    ?? NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+            }
+            e.app = path
+        }
+        let live = entries.filter { e in
+            let p = cache?.providers?[e.tool.id]
+            return !(p?.windows ?? []).isEmpty && p?.error?.hasSuffix("_not_found") != true
+        }
+        let shown = live.isEmpty ? entries.filter { $0.app != nil && ($0.tool.id != "cursor" || Cursor.connected) } : live
+        if shown.count < 2 || !shown.contains(where: { $0.tool.id == selected }) { selected = nil }
+        single = shown.count == 1
+        var views: [NSView] = []
+        for e in shown {
+            e.quota.update(live.isEmpty ? nil : cache, now: now)
+            e.icon?.setAccessibilityExpanded(shown.count == 1 || e.tool.id == selected)
+            views += [e.icon, shown.count == 1 || e.tool.id == selected ? e.usage : nil].compactMap { $0 }
+        }
+        if shown.isEmpty { none.update(nil); views = [none] }
+        guard views != arrangedSubviews else { return }
+        arrangedSubviews.forEach { $0.removeFromSuperview() }
+        views.forEach { addArrangedSubview($0) }
     }
 }

@@ -1,0 +1,16 @@
+"need" = "%s が必要ですが、見つかりませんでした。インストールしてからもう一度お試しください。";
+"app" = "アプリを準備しています";
+"files" = "ファイルをコピーしています";
+"agents_failed" = "エラー:バックグラウンドプロセスが起動しませんでした:%s。ログ:%s";
+"install_error" = "インストールに失敗しました。バックグラウンドプロセスを再起動しています";
+"restore" = "旧バージョンのTouch Bar設定とFnボタンを元に戻しています";
+"sudo_hint" = "Touch Bar設定を適用するには、次を実行してください:%s";
+"status_busy" = "Claude Codeはすでに別のステータスラインを使用しています。変更していないため、Claudeのタイルは空のままになります。";
+"status_ok" = "Claude Codeのステータスラインを接続しました";
+"status_fail" = "Claude Codeのステータスラインを接続できませんでした。%s を確認してください。それ以外はインストール済みです。";
+"done" = "完了しました。Control StripのTBLをタップしてください。表示されない場合は、「システム設定」>「キーボード」>「Touch Bar設定」でControl Stripの表示をオンにしてください。";
+"stopping" = "バックグラウンドプロセスを停止しています";
+"removing" = "アプリ、Claude Codeのステータスライン、設定、キャッシュ、ログを削除しています";
+"dry_done" = "テスト実行のため、何も変更されていません";
+"removed" = "TouchBar Layersを削除しました";
+"claude_missing" = "Claude Codeが見つかりませんでした。Claudeアプリを一度開いてから、もう一度お試しください。";

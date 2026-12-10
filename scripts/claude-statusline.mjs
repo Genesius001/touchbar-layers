@@ -30,5 +30,7 @@ if (limits && (limits.five_hour || limits.seven_day)) {
 }
 
 const left = (w) => (w ? `${Math.max(0, Math.round(100 - w.used_percentage))}%` : '—');
+// System language: '5h', '5 ч', '5 گھنٹے'.
+const span = (n, unit) => new Intl.NumberFormat(undefined, { style: 'unit', unit, unitDisplay: 'narrow' }).format(n);
 const model = input?.model?.display_name ?? 'Claude';
-process.stdout.write(limits ? `${model} · 5ч ${left(limits.five_hour)} · неделя ${left(limits.seven_day)}` : model);
+process.stdout.write(limits ? `${model} · ${span(5, 'hour')} ${left(limits.five_hour)} · ${span(7, 'day')} ${left(limits.seven_day)}` : model);

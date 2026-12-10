@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Se usa para mostrar el tiempo del lugar donde estás. Tu ubicación se redondea a unos 11 km y solo se envía al servicio meteorológico.";

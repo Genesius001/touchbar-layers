@@ -18,8 +18,12 @@ enum PrivateTB {
         return method_getImplementation(m)
     }
 
-    // placement 1: панель без системного крестика (крестик закрывал её в обход приложения).
+    // Placement 0 keeps the Control Strip visible and shows a close box; placement 1 covers the full width.
     static func present(_ bar: NSTouchBar, placement: Int, trayId: String) {
+        if let s = dlsym(dfr, "DFRSystemModalShowsCloseBoxWhenFrontMost") {
+            typealias C = @convention(c) (Bool) -> Void
+            unsafeBitCast(s, to: C.self)(true)
+        }
         let sel = "presentSystemModalTouchBar:placement:systemTrayItemIdentifier:"
         guard let imp = classIMP(NSTouchBar.self, sel) else { return }
         typealias F = @convention(c) (AnyClass, Selector, NSTouchBar, Int, NSString) -> Void
