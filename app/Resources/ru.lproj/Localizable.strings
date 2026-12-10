@@ -6,3 +6,16 @@
 "Apps" = "Приложения";
 "Touch Bar layers" = "Слои Touch Bar";
 "N/A" = "Н/Д";
+"Connect Cursor…" = "Подключить Cursor…";
+"Disconnect Cursor" = "Отключить Cursor";
+"Continue" = "Продолжить";
+"Cancel" = "Отмена";
+"Could not connect Cursor. Please try again." = "Не удалось подключить Cursor. Попробуйте ещё раз.";
+"Cursor consent" = "TouchBar Layers узнаёт расход Cursor через официальную программу Cursor для командной строки. При необходимости она будет установлена, и откроется браузер для входа. Программе разрешается использовать одну пустую папку. Данные входа остаются в программе Cursor.";
+"Install Cursor’s command-line tool" = "Установка программы Cursor для командной строки";
+"Sign in to Cursor in your browser" = "Вход в Cursor в браузере";
+"Read your usage" = "Чтение расхода";
+"Cursor files note" = "Если macOS запросит доступ к вашим файлам, можно выбрать «Не разрешать». Он не нужен.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor подключён. Откройте слой AI, чтобы увидеть расход.";
+"Done" = "Готово";
+"Try Again" = "Повторить";

@@ -6,3 +6,16 @@
 "Apps" = "برنامه‌ها";
 "Touch Bar layers" = "لایه‌های تاچ بار";
 "N/A" = "ناموجود";
+"Connect Cursor…" = "اتصال Cursor…";
+"Disconnect Cursor" = "قطع اتصال Cursor";
+"Continue" = "ادامه";
+"Cancel" = "لغو";
+"Could not connect Cursor. Please try again." = "اتصال Cursor ممکن نشد. دوباره امتحان کنید.";
+"Cursor consent" = "‏TouchBar Layers میزان استفادهٔ شما از Cursor را از راه ابزار رسمی خط فرمان Cursor می‌خواند. در صورت نیاز آن را نصب و مرورگر را برای ورود باز می‌کند. این ابزار اجازه دارد از یک پوشهٔ خالی استفاده کند. اطلاعات ورود شما در ابزار Cursor می‌ماند.";
+"Install Cursor’s command-line tool" = "نصب ابزار خط فرمان Cursor";
+"Sign in to Cursor in your browser" = "ورود به Cursor در مرورگر";
+"Read your usage" = "خواندن میزان استفاده";
+"Cursor files note" = "اگر macOS اجازهٔ دسترسی به فایل‌هایتان را خواست، می‌توانید «اجازه نده» را انتخاب کنید. این دسترسی لازم نیست.";
+"Cursor is connected. Open the AI layer to see your usage." = "‏Cursor متصل شد. برای دیدن میزان استفاده، لایهٔ AI را باز کنید.";
+"Done" = "انجام شد";
+"Try Again" = "تلاش دوباره";

@@ -2,12 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, colorFor,
+  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, normalizeCursor, colorFor,
   formatDuration, providerState, windowExpired, renderTile, nextBackoff, mayRequest,
   MIN_INTERVAL_MS, MAX_BACKOFF_MS,
 } from '../lib/quota-core.mjs';
 
 const NOW = Date.parse('2026-12-08T16:00:00Z');
+
+test('Cursor: plan usage and the reset date, which has no year', () => {
+  const screen = 'Loading usage data... ─── Usage • Pro Resets 9 Jan Monthly plan Category Current Usage Included 5% used ███ Auto 5% used API 0% used';
+  const { windows, plan } = normalizeCursor(screen, NOW);
+  assert.equal(plan, 'Pro');
+  assert.equal(windows[0].remainingPercent, 95);
+  assert.equal(new Date(windows[0].resetsAt).getTime(), new Date(2027, 0, 9).getTime());
+  assert.equal(new Date(normalizeCursor('Resets 20 Dec Included 5% used', NOW).windows[0].resetsAt).getFullYear(), 2026);
+  assert.equal(normalizeCursor('Included 5% used', NOW).windows[0].resetsAt, null);
+  assert.deepEqual(normalizeCursor('Loading usage data...', NOW).windows, []);
+});
 
 test('подписи окон по длительности', () => {
   assert.equal(windowLabel(300), '5h');

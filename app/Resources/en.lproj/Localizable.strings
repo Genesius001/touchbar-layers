@@ -6,3 +6,16 @@
 "Apps" = "Apps";
 "Touch Bar layers" = "Touch Bar layers";
 "N/A" = "N/A";
+"Connect Cursor…" = "Connect Cursor…";
+"Disconnect Cursor" = "Disconnect Cursor";
+"Continue" = "Continue";
+"Cancel" = "Cancel";
+"Could not connect Cursor. Please try again." = "Could not connect Cursor. Please try again.";
+"Cursor consent" = "TouchBar Layers reads your Cursor usage through Cursor’s official command-line tool. If needed, it installs that tool and opens your browser so you can sign in. The tool is allowed to use one empty folder. Your sign-in stays with Cursor’s tool.";
+"Install Cursor’s command-line tool" = "Install Cursor’s command-line tool";
+"Sign in to Cursor in your browser" = "Sign in to Cursor in your browser";
+"Read your usage" = "Read your usage";
+"Cursor files note" = "If macOS asks for access to your files, you can choose Don’t Allow. It isn’t needed.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor is connected. Open the AI layer to see your usage.";
+"Done" = "Done";
+"Try Again" = "Try Again";

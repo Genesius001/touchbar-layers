@@ -23,7 +23,7 @@ If you live in Codex and Claude Code, the question you ask most often is *"how m
 
 ![AI layer screenshot](docs/screens/ai.png)
 
-- **Every window** each provider reports: Claude 5‑hour and weekly, Codex weekly (and 5‑hour on plans that have it).
+- **Every window** each provider reports: Claude 5‑hour and weekly, Codex weekly (and 5‑hour on plans that have it), Cursor's monthly plan usage.
 - **Percent left**, never "used", with a bar and the time until the window resets.
 - **Colour by state** and a **stale marker** when data is old, so the numbers never lie.
 - The layer shows the tools that are available (data present, and not uninstalled). With one, its logo and limits are shown straight away. With two or more, only the logos show: tap a logo to open its limits next to it, tap it again to close them, tap another logo to switch. Tap the limits to open the app; long‑press them to refresh now.
@@ -105,7 +105,12 @@ Then, once:
    ```
 
    sign in with your Claude subscription if asked, answer **Yes, I trust this folder** (it is an empty folder used only for the limit checks), then type `/exit`. TouchBar Layers never answers that prompt for you. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
-3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. Setting `"location": {"auto": false}` turns off location detection; the coordinates of the city you set in `settings.json` are then sent instead. To send nothing at all, remove the temperature and weather tiles from the Status layer.
+3. **Connect Cursor** (optional): choose **Connect Cursor…** in the menu bar item and approve the sign‑in in your browser. Cursor's command-line tool is installed if you don't have it.
+
+   <img src="docs/screens/connect-cursor.png" width="460" alt="The Connect Cursor window with its three steps">
+
+   ![Cursor tapped on the AI layer](docs/screens/ai-cursor.png)
+4. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. Setting `"location": {"auto": false}` turns off location detection; the coordinates of the city you set in `settings.json` are then sent instead. To send nothing at all, remove the temperature and weather tiles from the Status layer.
 
 Running `install.sh` again updates everything in place. It keeps a `profiles.json` you have edited, and your `settings.json`. Use `./scripts/install.sh --reset-profiles` to go back to the default layout.
 
@@ -116,7 +121,7 @@ Running `install.sh` again updates everything in place. It keeps a `profiles.jso
 ./scripts/uninstall.sh             # remove everything
 ```
 
-Rollback removes the background agents, the app, its settings, cache and logs, the Claude Code status line hook and the `claude` shim. It does not touch Node.js, your Claude Code sign‑in, or the location permission (System Settings → Privacy & Security → Location Services).
+Rollback removes the background agents, the app, its settings, cache and logs, the Claude Code status line hook and the `claude` shim. It does not touch Cursor's command-line tool, Node.js, your Claude Code sign‑in, or the location permission (System Settings → Privacy & Security → Location Services).
 
 ## How it works
 
@@ -126,7 +131,8 @@ Rollback removes the background agents, the app, its settings, cache and logs, t
 
    ai-quota.mjs (Node, every 5 min) ──► ~/Library/Caches/touchbar-layers/*.json ──► TouchBarLayers.app (Swift)
      • Codex: codex app-server                    ▲                                  draws the layer with the
-     • BTC / FX / weather                         │                                  private Touch Bar API
+     • Cursor: cursor-agent /usage (20 min)       │                                  private Touch Bar API
+     • BTC / FX / weather                         │
    claude-probe.py (every 10 min) ──► Claude Code ─┘ status line → rate_limits only
 ```
 
@@ -134,6 +140,7 @@ Rollback removes the background agents, the app, its settings, cache and logs, t
 - **Upgrading from an older version.** Older versions changed the Touch Bar settings and added Fn buttons (Quick Actions). On the first `install.sh` run the installer undoes that once: it restores your saved Touch Bar settings and removes only those Quick Actions (recognised by their content, other Quick Actions stay). It then prints a hint to run `sudo pkill TouchBarServer`, which is needed for the restored settings to take effect; the script never runs `sudo` itself.
 - **Codex.** `ai-quota.mjs` talks to the local `codex app-server` over JSON‑RPC (`account/rateLimits/read`). The account id in the response is discarded.
 - **Claude.** Claude Code passes `rate_limits` (5‑hour and 7‑day, percent used and reset time) to its status line command. Every 10 minutes `claude-probe.py` opens Claude Code in a pseudo‑terminal, asks the smallest model for a one‑letter reply, and the status line script saves **only** those numbers. No tokens are read, stored or refreshed.
+- **Cursor.** Only after **Connect Cursor…**: every 20 minutes `cursor-usage.py` starts Cursor's own command-line tool in an empty folder, opens its `/usage` screen and reads the percentage and the reset date. It sends no prompt and reads no token, and the tool is blocked from Documents, Desktop, Downloads, iCloud Drive and your AI skills meanwhile; the tool keeps its own sign‑in. **Disconnect Cursor** stops it. If a new version of the tool changes that screen, the limits turn grey instead of showing wrong numbers.
 - **Status data.** Crypto prices from Coinbase, exchange rates from open.er-api.com, weather from Open‑Meteo. All free, no API keys. Only the pairs that appear as tiles in your layout are requested.
 - **No flicker.** Tiles update in place; during a refresh the previous values stay until new ones arrive.
 
@@ -166,7 +173,7 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 
 - **Keychain is never touched.** Earlier designs read the Claude OAuth token; this project deliberately does not.
 - **Claude checks use your subscription.** Every check is a real one‑letter request to the smallest model, about 144 a day, which costs a tiny part of your Claude limit. Change `StartInterval` in `com.touchbarlayers.claude-probe.plist` to check less often, or remove that agent to turn Claude checks off.
-- **Only official endpoints and local CLIs** for Codex and Claude.
+- **Only official endpoints and local CLIs** for Codex, Claude and Cursor.
 - **Weather needs a location.** With automatic location on (the default), your coordinates rounded to 0.1° are sent to Open‑Meteo; with it off, the coordinates of the city in `settings.json` are sent. Remove the weather tiles to send none. Market data requests (Coinbase, open.er-api.com) contain no personal data.
 - **Claude checks run only when the status line is ours.** If your Claude Code already has its own status line, the installer leaves it alone and does not start the background checks, so no limit is spent for nothing.
 - Caches are written with mode `0600` and contain only percentages, reset times and public prices.

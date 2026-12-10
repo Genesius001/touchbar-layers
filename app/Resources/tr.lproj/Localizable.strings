@@ -6,3 +6,16 @@
 "Apps" = "Uygulamalar";
 "Touch Bar layers" = "Touch Bar katmanları";
 "N/A" = "Yok";
+"Connect Cursor…" = "Cursor’ı bağla…";
+"Disconnect Cursor" = "Cursor bağlantısını kes";
+"Continue" = "Sürdür";
+"Cancel" = "Vazgeç";
+"Could not connect Cursor. Please try again." = "Cursor bağlanamadı. Yeniden deneyin.";
+"Cursor consent" = "TouchBar Layers, Cursor kullanımınızı Cursor’ın resmi komut satırı aracıyla okur. Gerekirse bu aracı yükler ve giriş yapmanız için tarayıcınızı açar. Araca tek bir boş klasörü kullanma izni verilir. Giriş bilgileriniz Cursor’ın aracında kalır.";
+"Install Cursor’s command-line tool" = "Cursor’ın komut satırı aracını yükle";
+"Sign in to Cursor in your browser" = "Tarayıcınızda Cursor’a giriş yapın";
+"Read your usage" = "Kullanımınızı oku";
+"Cursor files note" = "macOS dosyalarınıza erişim isterse İzin Verme’yi seçebilirsiniz. Gerekli değildir.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor bağlandı. Kullanımınızı görmek için AI katmanını açın.";
+"Done" = "Bitti";
+"Try Again" = "Yeniden Dene";

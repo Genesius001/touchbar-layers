@@ -6,3 +6,16 @@
 "Apps" = "แอป";
 "Touch Bar layers" = "เลเยอร์ Touch Bar";
 "N/A" = "ไม่มีข้อมูล";
+"Connect Cursor…" = "เชื่อมต่อ Cursor…";
+"Disconnect Cursor" = "ยกเลิกการเชื่อมต่อ Cursor";
+"Continue" = "ดำเนินการต่อ";
+"Cancel" = "ยกเลิก";
+"Could not connect Cursor. Please try again." = "ไม่สามารถเชื่อมต่อ Cursor ได้ โปรดลองอีกครั้ง";
+"Cursor consent" = "TouchBar Layers อ่านการใช้งาน Cursor ของคุณผ่านเครื่องมือบรรทัดคำสั่งอย่างเป็นทางการของ Cursor หากจำเป็น แอปจะติดตั้งเครื่องมือนี้และเปิดเบราว์เซอร์ให้คุณลงชื่อเข้า เครื่องมือได้รับอนุญาตให้ใช้โฟลเดอร์ว่างหนึ่งโฟลเดอร์ ข้อมูลการลงชื่อเข้าของคุณจะอยู่ในเครื่องมือของ Cursor";
+"Install Cursor’s command-line tool" = "ติดตั้งเครื่องมือบรรทัดคำสั่งของ Cursor";
+"Sign in to Cursor in your browser" = "ลงชื่อเข้า Cursor ในเบราว์เซอร์ของคุณ";
+"Read your usage" = "อ่านการใช้งานของคุณ";
+"Cursor files note" = "หาก macOS ขอเข้าถึงไฟล์ของคุณ คุณเลือกไม่อนุญาตได้ เพราะไม่จำเป็นต้องใช้";
+"Cursor is connected. Open the AI layer to see your usage." = "เชื่อมต่อ Cursor แล้ว เปิดเลเยอร์ AI เพื่อดูการใช้งานของคุณ";
+"Done" = "เสร็จสิ้น";
+"Try Again" = "ลองอีกครั้ง";

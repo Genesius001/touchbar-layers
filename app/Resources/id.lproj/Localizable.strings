@@ -6,3 +6,16 @@
 "Apps" = "Aplikasi";
 "Touch Bar layers" = "Lapisan Touch Bar";
 "N/A" = "N/A";
+"Connect Cursor…" = "Hubungkan Cursor…";
+"Disconnect Cursor" = "Putuskan Cursor";
+"Continue" = "Lanjutkan";
+"Cancel" = "Batal";
+"Could not connect Cursor. Please try again." = "Tidak dapat menghubungkan Cursor. Coba lagi.";
+"Cursor consent" = "TouchBar Layers membaca penggunaan Cursor Anda melalui alat baris perintah resmi Cursor. Jika perlu, alat itu diinstal dan browser dibuka agar Anda dapat masuk. Alat tersebut diizinkan memakai satu folder kosong. Data masuk Anda tetap berada di alat Cursor.";
+"Install Cursor’s command-line tool" = "Instal alat baris perintah Cursor";
+"Sign in to Cursor in your browser" = "Masuk ke Cursor di browser Anda";
+"Read your usage" = "Baca penggunaan Anda";
+"Cursor files note" = "Jika macOS meminta akses ke file Anda, Anda dapat memilih Jangan Izinkan. Akses itu tidak diperlukan.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor terhubung. Buka lapisan AI untuk melihat penggunaan Anda.";
+"Done" = "Selesai";
+"Try Again" = "Coba Lagi";

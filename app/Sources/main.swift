@@ -55,6 +55,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     var visibilityObservation: NSKeyValueObservation?
     var trayItem: NSCustomTouchBarItem?
     var statusItem: NSStatusItem?
+    lazy var cursorWizard = MainActor.assumeIsolated { CursorWizard { [weak self] in self?.updateStatusMenu() } }
     var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
     var quotaViews: [QuotaView] = []
     var toolsViews: [ToolsView] = []
@@ -343,6 +344,11 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             lang.submenu?.addItem(it)
         }
         m.addItem(lang)
+        if Cursor.installed {
+            let c = NSMenuItem(title: tr(Cursor.connected ? "Disconnect Cursor" : "Connect Cursor…"), action: #selector(toggleCursor), keyEquivalent: "")
+            c.target = self
+            m.addItem(c)
+        }
         m.addItem(.separator())
         let q = NSMenuItem(title: tr("Quit"), action: #selector(quit), keyEquivalent: "q")
         q.target = self
@@ -359,6 +365,11 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         trayItem?.view.setAccessibilityLabel(tr("Touch Bar layers"))
         closePanel()
         apply()
+    }
+
+    @objc func toggleCursor() {
+        if Cursor.connected { Cursor.disconnect() } else { MainActor.assumeIsolated { cursorWizard.show() } }
+        updateStatusMenu()
     }
 
     @objc func quit() { NSApp.terminate(nil) }

@@ -16,8 +16,9 @@ import { execFile, spawn } from 'node:child_process';
 import { promises as fs, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
-  normalizeClaude, claudeStatuslineToUsage, normalizeCodex, normalizeCodexBar, renderTile,
+  normalizeClaude, claudeStatuslineToUsage, normalizeCodex, normalizeCodexBar, normalizeCursor, renderTile,
 } from './lib/quota-core.mjs';
 import { SOURCES, parseSource, marketNeeds, parseSpot, parseFxRate, parseWeather, mergeField } from './lib/monitor-core.mjs';
 
@@ -25,6 +26,9 @@ const CACHE_DIR = path.join(os.homedir(), 'Library/Caches/touchbar-layers');
 const CACHE_FILE = path.join(CACHE_DIR, 'quota.json');
 const MONITOR_FILE = path.join(CACHE_DIR, 'monitor.json');
 const CLAUDE_STATUSLINE_FILE = path.join(CACHE_DIR, 'claude-statusline.json');
+const CURSOR_CONNECTED = path.join(os.homedir(), 'Library/Application Support/touchbar-layers/cursor-connected');
+const CURSOR_BIN = path.join(os.homedir(), '.local/bin/cursor-agent');
+const CURSOR_INTERVAL_MS = 20 * 60_000; // each read starts the tool for about 10 s, and the app greys out data after 30 min
 const SETTINGS_FILE = new URL('./config/settings.json', import.meta.url);
 const PROFILES_FILE = new URL('./config/profiles.json', import.meta.url);
 const CODEX_FALLBACKS = [
@@ -144,6 +148,17 @@ async function fetchCodexAppServer(args) {
   });
 }
 
+// ---------- Cursor: /usage in its command-line tool, only after "Connect Cursor…" in the menu ----------
+async function fetchCursor() {
+  const source = 'cursor-agent';
+  if (!existsSync(CURSOR_BIN)) return { ok: false, error: 'cursor_not_found', source };
+  const script = fileURLToPath(new URL('./scripts/cursor-usage.py', import.meta.url));
+  const r = await run('/usr/bin/python3', ['-I', script, CURSOR_BIN], { timeout: 300_000 });
+  if (r.code !== 0) return { ok: false, error: { 2: 'not_signed_in', 3: 'folder_not_trusted' }[r.code] ?? 'no_answer', source };
+  const { windows, plan } = normalizeCursor(r.stdout);
+  return windows.length ? { ok: true, windows, plan, source } : { ok: false, error: 'no_windows', source };
+}
+
 // ---------- CodexBar ----------
 async function fetchCodexBar(provider) {
   const bin = (await which('codexbar')) ?? ['/opt/homebrew/bin/codexbar', '/usr/local/bin/codexbar'].find((p) => existsSync(p));
@@ -241,6 +256,10 @@ async function collect(args) {
       cache.providers.codex = merge(cache.providers.codex, r, now);
     })());
   }
+  if (!existsSync(CURSOR_CONNECTED)) delete cache.providers.cursor;
+  else if (args.only === 'cursor') { // never with the others: it is slow and would hold back their data
+    tasks.push((async () => { cache.providers.cursor = merge(cache.providers.cursor, await fetchCursor(), now); })());
+  }
   if (want('monitor')) tasks.push(collectMonitor().catch((e) => console.error('monitor failed:', e?.message)));
   await Promise.all(tasks);
   cache.version = 1;
@@ -276,8 +295,13 @@ async function main() {
   if (args.daemon) {
     // Полный опрос раз в interval; файл строки состояния Claude проверяем каждые 15 с (он локальный, сеть не нужна).
     let seen = await statuslineMtime();
+    let cursorAt = 0;
     for (;;) {
       try { await collect(args); } catch (e) { console.error(new Date().toISOString(), 'collect failed:', e?.message); }
+      if (existsSync(CURSOR_CONNECTED) && Date.now() - cursorAt >= CURSOR_INTERVAL_MS) {
+        cursorAt = Date.now();
+        try { await collect({ ...args, only: 'cursor' }); } catch (e) { console.error('cursor refresh failed:', e?.message); }
+      }
       const until = Date.now() + args.interval * 1000;
       while (Date.now() < until) {
         await new Promise((r) => setTimeout(r, 15_000));
