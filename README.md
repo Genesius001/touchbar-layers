@@ -148,7 +148,7 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 ```
 
 - `crypto:<SYMBOL>` is the USD price of any coin Coinbase lists, `fx:<BASE>/<QUOTE>` any pair of ISO currency codes.
-- `format`: `usd` shows `$48.5K`, `rate` shows `1.09`, `temp` shows `30°`.
+- `format`: `usd` shows `$48.5K`, `rate` shows `1.09`, `temp` shows `30°C` or `86°F`, following your region settings. The clock follows the system 12/24-hour format.
 - Add apps to the Apps layer with `{ "type": "appIcon", "app": "/Applications/Slack.app", "width": 64, "onTap": { "action": "launchApp", "app": "/Applications/Slack.app" } }`. Apps that are not installed are skipped.
 - `flexibleSpace` pushes the tiles around it apart, which is how the Status layer gets its left, centre and right groups.
 
