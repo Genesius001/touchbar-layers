@@ -43,6 +43,78 @@ final class TapView: NSView {
     @objc func long(_ g: NSPressGestureRecognizer) { if g.state == .began { Actions.run(onLong) } }
 }
 
+// Number of sessions working right now, written by the collector (ai-quota.mjs) every 15 s.
+enum Activity {
+    static let file = Paths.quotaDir.appendingPathComponent("activity.json")
+    static func load() -> [String: Int] {
+        guard let d = try? Data(contentsOf: file),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
+        // Ignore counts the collector has not refreshed for a while (it may have stopped).
+        if let at = o["updatedAt"] as? String, let t = QuotaLogic.date(at), Date().timeIntervalSince(t) > 10 * 60,
+           (o["claude"] as? Int ?? 0) + (o["codex"] as? Int ?? 0) > 0 { return [:] }
+        return ["claude": o["claude"] as? Int ?? 0, "codex": o["codex"] as? Int ?? 0]
+    }
+    // Titles of the live sessions per provider (already sorted by the collector).
+    static func names() -> [String: [String]] {
+        guard let d = try? Data(contentsOf: file),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let n = o["names"] as? [String: [String]] else { return [:] }
+        return n
+    }
+    static let apps = ["claude": "/Applications/Claude.app", "codex": "/Applications/ChatGPT.app"]
+    // Per-session progress summaries written by the collector (lib/progress.mjs).
+    static func sessions(_ provider: String) -> [[String: Any]] {
+        guard let d = try? Data(contentsOf: file),
+              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let s = o["sessions"] as? [String: [[String: Any]]] else { return [] }
+        return s[provider] ?? []
+    }
+    // Only live sessions are shown: nothing at all when none are working.
+    static func text(_ n: Int?) -> String { (n ?? 0) > 0 ? "● \(n!) live" : "" }
+    static func color(_ n: Int?) -> NSColor { (n ?? 0) > 0 ? .systemBlue : .systemGray }
+}
+
+// Expanded view: "● 2 live" next to a provider, empty when none are live.
+// A button: tapping it opens the list of live session names for this provider.
+final class SessionsView: NSButton {
+    let provider: String
+    var onTap: ((String) -> Void)?
+    init(provider: String) {
+        self.provider = provider
+        super.init(frame: .zero)
+        bezelStyle = .rounded
+        target = self
+        action = #selector(tapped)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    @objc func tapped() { onTap?(provider) }
+    func update(_ a: [String: Int]) {
+        let n = a[provider]
+        let s = Activity.text(n)
+        isHidden = s.isEmpty
+        attributedTitle = NSAttributedString(string: s, attributes: [
+            .foregroundColor: Activity.color(n),
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
+        ])
+    }
+}
+
+// A session name in the list; tapping it opens that session's progress.
+final class SessionButton: NSButton {
+    let sid: String
+    let onTap: (String) -> Void
+    init(id: String, onTap: @escaping (String) -> Void) {
+        sid = id
+        self.onTap = onTap
+        super.init(frame: .zero)
+        isBordered = false
+        target = self
+        action = #selector(tapped)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    @objc func tapped() { onTap(sid) }
+}
+
 final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     static let trayId = "com.touchbarlayers.tray"
     let notifyName = "com.touchbarlayers.profile-changed"
@@ -55,6 +127,13 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     var statusItem: NSStatusItem?
     var notifyToken: Int32 = 0
     var quotaViews: [QuotaView] = []
+    var sessionViews: [SessionsView] = []
+    // Opt-in "sessions" tile: tapping it lists live sessions (sessionsFor), tapping one shows its progress (detailId).
+    var sessionsFor: String?
+    var sessionsLabel: NSTextField?
+    var detailId: String?
+    var lastDetail: [String: Any]?
+    var listKey = ""
     var valueViews: [ValueView] = []
     var clockViews: [ClockView] = []
     var vpnViews: [VPNView] = []
@@ -74,6 +153,16 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         setupTray()
 
         notify_register_dispatch(notifyName, &notifyToken, DispatchQueue.main) { [weak self] _ in self?.reloadState() }
+        // notifyutil -p com.touchbarlayers.show-sessions.claude (or .codex) opens the list; …show-session-detail.* the first session.
+        for prov in ["claude", "codex"] {
+            var t1: Int32 = 0, t2: Int32 = 0
+            notify_register_dispatch("com.touchbarlayers.show-sessions.\(prov)", &t1, DispatchQueue.main) { [weak self] _ in self?.showSessions(prov) }
+            notify_register_dispatch("com.touchbarlayers.show-session-detail.\(prov)", &t2, DispatchQueue.main) { [weak self] _ in
+                guard let self, let first = Activity.sessions(prov).first?["id"] as? String else { return }
+                self.sessionsFor = prov
+                self.showDetail(first)
+            }
+        }
         NotificationCenter.default.addObserver(forName: .tblSwitchProfile, object: nil, queue: .main) { [weak self] n in
             guard let self, let id = n.object as? String else { return }
             self.select(id)
@@ -133,6 +222,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     func reloadState() {
         loadConfig()
         active = readState() ?? active
+        sessionsFor = nil; detailId = nil
         log("switch request -> \(active)")
         apply()
     }
@@ -140,6 +230,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     func select(_ id: String) {
         guard profile(id) != nil else { return }
         active = id
+        sessionsFor = nil; detailId = nil
         writeState()
         apply()
     }
@@ -153,7 +244,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
 
     func apply() {
         if let old = bar { PrivateTB.dismiss(old); bar = nil }
-        quotaViews = []; valueViews = []; clockViews = []; vpnViews = []; batteryViews = []; diskViews = []; weatherIcons = []
+        quotaViews = []; sessionViews = []; sessionsLabel = nil; valueViews = []; clockViews = []; vpnViews = []; batteryViews = []; diskViews = []; weatherIcons = []
         updateStatusMenu()
         let p = profile(active)
         setSystemMode(p?.native == true ? (p?.systemMode ?? "app") : "app")
@@ -165,16 +256,186 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         b.delegate = self
         // Тип flexibleSpace — системная гибкая распорка: разводит блоки по краям и центру.
         // Значки приложений, которых нет на этом Маке, пропускаем (стандартная раскладка общая для всех).
-        b.defaultItemIdentifiers = (p.items ?? []).enumerated().compactMap { i, it in
+        let items: [NSTouchBarItem.Identifier] = (p.items ?? []).enumerated().compactMap { i, it in
             if it.type == "appIcon", let app = it.app, !FileManager.default.fileExists(atPath: app) { return nil }
             return it.type == "flexibleSpace" ? .flexibleSpace : NSTouchBarItem.Identifier("tbl.\(p.id).\(i)")
         }
+        // While a sessions list or a session's progress is open it replaces the layer; ‹ goes back.
+        b.defaultItemIdentifiers = sessionsFor != nil ? [App.backId, App.sessIconId, App.sessListId] : items
         bar = b
         PrivateTB.setControlStripPresence(App.trayId, true)
         PrivateTB.present(b, placement: placement, trayId: App.trayId)
     }
 
+    // MARK: live sessions (opt-in tile)
+
+    static let backId = NSTouchBarItem.Identifier("tbl.ctl.back")
+    static let sessIconId = NSTouchBarItem.Identifier("tbl.ctl.sessicon")
+    static let sessListId = NSTouchBarItem.Identifier("tbl.ctl.sesslist")
+
+    func showSessions(_ provider: String) {
+        log("sessions list for \(provider)")
+        sessionsFor = provider
+        detailId = nil
+        apply()
+    }
+
+    @objc func backToLimits() {
+        sessionsFor = nil
+        detailId = nil
+        apply()
+    }
+
+    // ‹ goes one level up: session detail → session list → limits.
+    @objc func backTapped() {
+        if detailId != nil { detailId = nil; lastDetail = nil; apply() } else { backToLimits() }
+    }
+
+    var detailTimer: Timer?
+    func showDetail(_ id: String) {
+        log("session detail \(id)")
+        detailId = id
+        lastDetail = nil
+        apply()
+        // Tick the running timer every second while the detail is open.
+        detailTimer?.invalidate()
+        detailTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] t in
+            guard let self, self.detailId != nil, let l = self.sessionsLabel else { t.invalidate(); return }
+            let s = self.detailText()
+            if l.attributedStringValue != s { l.attributedStringValue = s }
+        }
+    }
+
+    // MARK: session detail
+
+    static func ago(_ iso: Any?) -> String? {
+        guard let s = iso as? String, let d = QuotaLogic.date(s) else { return nil }
+        let m = Int(Date().timeIntervalSince(d) / 60)
+        if m < 1 { return "just now" }
+        if m < 60 { return "\(m)m" }
+        return "\(m / 60)h \(m % 60)m"
+    }
+
+    // Running time like the Claude app shows it: "42s", "17m 22s", "1h 05m".
+    static func elapsed(_ iso: Any?) -> String? {
+        guard let s = iso as? String, let d = QuotaLogic.date(s) else { return nil }
+        let t = max(0, Int(Date().timeIntervalSince(d)))
+        if t < 60 { return "\(t)s" }
+        if t < 3600 { return "\(t / 60)m \(String(format: "%02d", t % 60))s" }
+        return "\(t / 3600)h \(String(format: "%02d", (t % 3600) / 60))m"
+    }
+
+    // One readable line: Title | ● Working · 12m | Step 2 of 4: … | Now: … | “latest note”
+    func detailText() -> NSAttributedString {
+        let live = sessionsFor.map { Activity.sessions($0) }?.first { ($0["id"] as? String) == detailId }
+        if let live { lastDetail = live }
+        let s = live ?? lastDetail ?? [:]
+        let f = NSFont.systemFont(ofSize: 14, weight: .regular)
+        let bold = NSFont.systemFont(ofSize: 14, weight: .semibold)
+        let t = NSMutableAttributedString()
+        func add(_ str: String, _ color: NSColor, _ font: NSFont = f) {
+            if t.length > 0 { t.append(NSAttributedString(string: "  |  ", attributes: [.foregroundColor: NSColor.systemGray, .font: f])) }
+            t.append(NSAttributedString(string: str, attributes: [.foregroundColor: color, .font: font]))
+        }
+        add(s["name"] as? String ?? "Session", .white, bold)
+        let state = live == nil ? "ended" : (s["state"] as? String ?? "working")
+        let since = App.ago(s["since"])
+        switch state {
+        case "waiting": add("⏸ Waiting for you" + (since.map { " · \($0)" } ?? ""), .systemOrange, bold)
+        case "done": add("✓ Done", .systemGreen, bold)
+        case "ended": add("Not live anymore", .systemGray, bold)
+        default: add("● Working" + (since.map { " · \($0)" } ?? ""), .systemBlue, bold)
+        }
+        if let now = s["now"] as? String, state != "ended" {
+            let run = App.elapsed(s["nowSince"]).map { "  \($0)" } ?? ""
+            add("\(now)\(run)", NSColor(calibratedRed: 0.6, green: 0.85, blue: 1, alpha: 1), bold)
+        }
+        if let step = s["step"] as? String { add(step, .white) }
+        if let note = s["note"] as? String, !note.isEmpty { add("“\(note)”", .lightGray) }
+        if let task = s["task"] as? String, !task.isEmpty { add("Task: \(task)", .systemGray) }
+        return t
+    }
+
+    // Wraps content in a 30 pt high, horizontally scrollable view.
+    func scroller(_ content: NSView) -> NSScrollView {
+        let doc = NSView()
+        doc.translatesAutoresizingMaskIntoConstraints = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        doc.addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: doc.leadingAnchor, constant: 4),
+            content.trailingAnchor.constraint(equalTo: doc.trailingAnchor, constant: -4),
+            content.centerYAnchor.constraint(equalTo: doc.centerYAnchor),
+            doc.heightAnchor.constraint(equalToConstant: 30),
+        ])
+        let scroll = NSScrollView()
+        scroll.documentView = doc
+        scroll.hasHorizontalScroller = false
+        scroll.hasVerticalScroller = false
+        scroll.drawsBackground = false
+        scroll.verticalScrollElasticity = .none
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.widthAnchor.constraint(equalToConstant: 900).isActive = true
+        scroll.heightAnchor.constraint(equalToConstant: 30).isActive = true
+        doc.topAnchor.constraint(equalTo: scroll.contentView.topAnchor).isActive = true
+        doc.leadingAnchor.constraint(equalTo: scroll.contentView.leadingAnchor).isActive = true
+        return scroll
+    }
+
+    // Session names as tappable buttons separated by |.
+    func sessionList() -> NSView {
+        let list = sessionsFor.map { Activity.sessions($0) } ?? []
+        listKey = list.map { "\($0["id"] ?? "")\($0["name"] ?? "")" }.joined(separator: ",")
+        let font = NSFont.systemFont(ofSize: 14, weight: .medium)
+        let stack = NSStackView()
+        stack.orientation = .horizontal
+        stack.spacing = 6
+        if list.isEmpty {
+            stack.addArrangedSubview(NSTextField(labelWithAttributedString: NSAttributedString(string: "No live sessions", attributes: [.foregroundColor: NSColor.systemGray, .font: font])))
+        }
+        for (i, sess) in list.enumerated() {
+            if i > 0 {
+                stack.addArrangedSubview(NSTextField(labelWithAttributedString: NSAttributedString(string: "|", attributes: [.foregroundColor: NSColor.systemGray, .font: font])))
+            }
+            let b = SessionButton(id: sess["id"] as? String ?? "") { [weak self] id in self?.showDetail(id) }
+            b.attributedTitle = NSAttributedString(string: sess["name"] as? String ?? "Session", attributes: [.foregroundColor: NSColor.white, .font: font])
+            stack.addArrangedSubview(b)
+        }
+        return stack
+    }
+
     func touchBar(_ touchBar: NSTouchBar, makeItemForIdentifier id: NSTouchBarItem.Identifier) -> NSTouchBarItem? {
+        if id == App.backId {
+            let item = NSCustomTouchBarItem(identifier: id)
+            let b = NSButton(image: NSImage(systemSymbolName: "chevron.left", accessibilityDescription: "Back")!, target: self, action: #selector(backTapped))
+            b.bezelColor = .darkGray
+            item.view = b
+            return item
+        }
+        if id == App.sessIconId {
+            let item = NSCustomTouchBarItem(identifier: id)
+            let iv = NSImageView()
+            if let app = sessionsFor.flatMap({ Activity.apps[$0] }) { iv.image = NSWorkspace.shared.icon(forFile: app) }
+            iv.imageScaling = .scaleProportionallyUpOrDown
+            iv.widthAnchor.constraint(equalToConstant: 26).isActive = true
+            iv.heightAnchor.constraint(equalToConstant: 26).isActive = true
+            item.view = iv
+            return item
+        }
+        if id == App.sessListId {
+            let content: NSView
+            if detailId != nil {
+                let label = NSTextField(labelWithAttributedString: detailText())
+                label.lineBreakMode = .byClipping
+                sessionsLabel = label
+                content = label
+            } else {
+                content = sessionList()
+            }
+            let item = NSCustomTouchBarItem(identifier: id)
+            item.view = scroller(content)
+            return item
+        }
         guard let p = profile(active), let idx = id.rawValue.split(separator: ".").last.flatMap({ Int($0) }),
               let items = p.items, idx < items.count else { return nil }
         let cfg = items[idx]
@@ -204,6 +465,12 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             qv.update(QuotaLogic.load())
             quotaViews.append(qv)
             content = qv
+        case "sessions":
+            let sv = SessionsView(provider: cfg.provider ?? "")
+            sv.onTap = { [weak self] p in self?.showSessions(p) }
+            sv.update(Activity.load())
+            sessionViews.append(sv)
+            content = sv
         case "value":
             let v = ValueView(label: cfg.label ?? "", source: cfg.source ?? "", format: cfg.format ?? "rate")
             v.update(MonitorData.load())
@@ -234,6 +501,16 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     // MARK: данные лимитов
 
     func refreshQuota() {
+        if !sessionViews.isEmpty { let a = Activity.load(); sessionViews.forEach { $0.update(a) } }
+        if let prov = sessionsFor, bar != nil {
+            if detailId != nil, let l = sessionsLabel {
+                let t = detailText()
+                if l.attributedStringValue != t { l.attributedStringValue = t }
+            } else if detailId == nil {
+                let key = Activity.sessions(prov).map { "\($0["id"] ?? "")\($0["name"] ?? "")" }.joined(separator: ",")
+                if key != listKey { apply() }
+            }
+        }
         guard !quotaViews.isEmpty else { return }
         let cache = QuotaLogic.load()
         quotaViews.forEach { $0.update(cache) }

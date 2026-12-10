@@ -137,7 +137,7 @@ Rollback restores your original Touch Bar and Fn settings (saved on first instal
 
 Your own copies live in `~/Library/Application Support/touchbar-layers/`. Updates never overwrite them (`install.sh --reset-profiles` restores the defaults). After editing, switch to another layer and back with <kbd>Fn</kbd> to apply; new market tiles get their first value within five minutes.
 
-**`profiles.json`** lists the layers and the tiles on each. Tile types: `quota`, `appIcon`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`, `text`. Every tile can have `onTap` and `onLongPress` actions (`launchApp`, `openURL`, `refreshQuota`, `switchProfile`).
+**`profiles.json`** lists the layers and the tiles on each. Tile types: `quota`, `sessions`, `appIcon`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`, `text`. Every tile can have `onTap` and `onLongPress` actions (`launchApp`, `openURL`, `refreshQuota`, `switchProfile`).
 
 Rates and prices are `value` tiles. Put any pair in `source`:
 
@@ -152,6 +152,26 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 - Add apps to the Apps layer with `{ "type": "appIcon", "app": "/Applications/Slack.app", "width": 64, "onTap": { "action": "launchApp", "app": "/Applications/Slack.app" } }`. Apps that are not installed are skipped.
 - `flexibleSpace` pushes the tiles around it apart, which is how the Status layer gets its left, centre and right groups.
 
+### Live sessions tile (opt-in)
+
+Shows how many Claude Code or Codex sessions are working right now, and what each one is doing. It is off by default: add it to a layer yourself, for example after each `quota` tile on the AI layer:
+
+```json
+{ "type": "sessions", "provider": "claude" },
+{ "type": "sessions", "provider": "codex" }
+```
+
+- The tile reads `● 2 live` and stays empty when nothing is working. Tap it for the list of live session names, separated by `|`; swipe if the list is long.
+- Tap a name to see where that session has got to, for example `● Working | Rebuilding API container  2m 14s | Step 2 of 4: Write the fix | “All 474 tests pass.”`. That is its state (working, or waiting for you), the current action with a running timer, the agent's own checklist step, its latest progress note and your request. Commands and code are never shown: a shell command without a description becomes "Running tests", "Building the project" and the like.
+- ‹ goes back one level. The views refresh every 3 seconds.
+
+What it reads, only for the providers that have a tile:
+
+- **Claude Code:** transcripts in `~/.claude/projects/` changed in the last 30 minutes (the last 2 MB of each, re-read only when the file changes). The background Claude check's own session is skipped.
+- **Codex:** threads updated in the last 30 minutes from `~/.codex/state_5.sqlite` (read-only), and the tail of their rollout files. Old threads that are continued are found too.
+
+Session titles can be private, so keep this in mind when sharing your screen. Only short summaries are written, to `~/Library/Caches/touchbar-layers/activity.json` (mode `0600`); the file is deleted when you remove the tiles, and without a `sessions` tile no transcript is opened at all.
+
 **`settings.json`** controls weather: `"location": {"auto": true}` to follow your Mac's location, or `"auto": false` with a fixed `"weather": {"name": "Berlin", "lat": 52.52, "lon": 13.41}`.
 
 ## Privacy and costs, honestly
@@ -161,7 +181,8 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 - **Only official endpoints and local CLIs** for Codex and Claude.
 - **Weather needs a location.** With automatic location on (the default), your coordinates rounded to 0.1° are sent to Open‑Meteo; with it off, the coordinates of the city in `settings.json` are sent. Remove the weather tiles to send none. Market data requests (Coinbase, open.er-api.com) contain no personal data.
 - **Claude checks run only when the status line is ours.** If your Claude Code already has its own status line, the installer leaves it alone and does not start the background checks, so no limit is spent for nothing.
-- Caches are written with mode `0600` and contain only percentages, reset times and public prices.
+- Caches are written with mode `0600` and contain only percentages, reset times and public prices, plus, only if you add the opt-in `sessions` tile, live session titles and short progress summaries.
+- **Sessions tile reads transcripts.** Only when you add it, only for the providers you add it for, and only locally. See [Live sessions tile](#live-sessions-tile-opt-in).
 
 ## Caveats
 
