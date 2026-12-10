@@ -100,8 +100,8 @@ fi
 # Необязательный шаг: если настройки Claude Code повреждены или строка состояния чужая, лимиты Claude
 # не собираем и фоновую проверку не включаем (иначе она тратила бы лимит впустую).
 AGENT_LIST="quota app"
-set +e
-/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY'
+CLAUDE_RC=0
+/usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY' || CLAUDE_RC=$?   # "||" keeps the ERR trap quiet; "set +e" does not
 import json, os, sys, shutil
 p = os.path.expanduser('~/.claude/settings.json')
 d = json.load(open(p)) if os.path.exists(p) else {}
@@ -117,8 +117,6 @@ elif cur != cmd:
     json.dump(d, open(p, 'w'), indent=2)
     print('• строка состояния Claude Code подключена')
 PY
-CLAUDE_RC=$?
-set -e
 case $CLAUDE_RC in
   0) AGENT_LIST="quota app claude-probe" ;;
   3) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist" ;;
