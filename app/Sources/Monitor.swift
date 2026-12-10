@@ -32,7 +32,10 @@ enum MonitorData {
             if v >= 1000 { return String(format: "$%.1fK", v / 1000) }
             if v >= 100 { return String(format: "$%.0f", v) }
             return v >= 1 ? String(format: "$%.2f", v) : String(format: "$%.4f", v)
-        case "temp": let r = Int(v.rounded()); return "\(r == 0 ? 0 : r)°"
+        case "temp":  // the source is always Celsius
+            let unit = UnitTemperature(forLocale: .autoupdatingCurrent, usage: .weather)
+            let r = Int(Measurement(value: v, unit: UnitTemperature.celsius).converted(to: unit).value.rounded())
+            return "\(r == 0 ? 0 : r)\(unit.symbol)"
         default: return v >= 100 ? String(format: "%.1f", v) : String(format: "%.2f", v)
         }
     }
@@ -77,7 +80,7 @@ final class ValueView: NSStackView {
 }
 
 final class ClockView: NSTextField {
-    private let f: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
+    private let f: DateFormatter = { let f = DateFormatter(); f.locale = .autoupdatingCurrent; f.timeStyle = .short; return f }()
     convenience init() {
         self.init(labelWithString: "")
         font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
