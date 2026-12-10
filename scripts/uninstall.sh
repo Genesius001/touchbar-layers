@@ -1,5 +1,6 @@
 #!/bin/bash
-# Полный откат TouchBar Layers. Возвращает Touch Bar к исходным настройкам и убирает всё, что поставил install.sh.
+# Полный откат TouchBar Layers: убирает всё, что поставил install.sh. Если на Маке стояла старая версия (с кнопками Fn),
+# заодно возвращает исходные настройки Touch Bar.
 #
 #   ./scripts/uninstall.sh --dry-run   только показать, что будет сделано
 #   ./scripts/uninstall.sh             выполнить
@@ -9,6 +10,7 @@
 set -uo pipefail
 
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+DRYARG=(); [ $DRY = 1 ] && DRYARG=(--dry-run)
 SUPPORT="$HOME/Library/Application Support/touchbar-layers"
 UIDN="$(id -u)"
 do_() { if [ $DRY = 1 ]; then printf '  [пробно] %s\n' "$*"; else eval "$@"; fi; }
@@ -20,58 +22,10 @@ for a in app claude-probe quota; do
   do_ "rm -f '$HOME/Library/LaunchAgents/com.touchbarlayers.$a.plist'"
 done
 
-say "возвращаю штатные настройки Touch Bar и Fn"
-BK="$SUPPORT/backup/touchbar.agent.plist"
-DRYFLAG=$DRY BK="$BK" /usr/bin/python3 -I - <<'PY'
-# Возвращаем ровно то, что было до установки: ключ был — пишем его, ключа не было — удаляем.
-import os, plistlib, subprocess
-dry = os.environ['DRYFLAG'] == '1'; bk = os.environ['BK']
-if os.path.exists(bk):
-    d = plistlib.load(open(bk, 'rb'))
-else:  # резервной копии нет: штатные значения macOS
-    d = {'PresentationModeGlobal': 'app', 'PresentationModeFnModes': {'app': 'fullControlStrip', 'fullControlStrip': 'app'}}
-def run(*cmd):
-    print(('  [пробно] ' if dry else '  ') + ' '.join(cmd))
-    if not dry: subprocess.run(cmd, stderr=subprocess.DEVNULL)
-for key in ('PresentationModeGlobal', 'PresentationModeFnModes'):
-    if key not in d:
-        run('defaults', 'delete', 'com.apple.touchbar.agent', key)
-    elif isinstance(d[key], dict):
-        run('defaults', 'delete', 'com.apple.touchbar.agent', key)
-        run('defaults', 'write', 'com.apple.touchbar.agent', key, '-dict', *[x for kv in d[key].items() for x in kv])
-    else:
-        run('defaults', 'write', 'com.apple.touchbar.agent', key, str(d[key]))
-PY
-
-say "удаляю кнопки меню Fn"
-TITLES=()
-for wf in "$HOME/Library/Services"/*.workflow; do
-  [ -e "$wf" ] || continue
-  if grep -q "touchbar-layers/bin/tbl-switch.sh" "$wf/Contents/document.wflow" 2>/dev/null; then
-    TITLES+=("$(/usr/bin/plutil -extract NSServices.0.NSMenuItem.default raw "$wf/Contents/Info.plist" 2>/dev/null)")
-    do_ "rm -rf '$wf'"
-  fi
-done
-# Записи о кнопках в списке служб macOS: только точные названия наших кнопок (текущие и из списка quick-actions.json).
-DRYFLAG=$DRY MANIFEST="$SUPPORT/quick-actions.json" /usr/bin/python3 -I - ${TITLES[@]+"${TITLES[@]}"} <<'PY'
-import os, plistlib, subprocess, sys
-import json
-titles = set(t for t in sys.argv[1:] if t)
-try: titles |= set(json.load(open(os.environ['MANIFEST'])).get('titles', []))
-except Exception: pass
-raw = subprocess.run(['defaults', 'export', 'pbs', '-'], capture_output=True).stdout
-d = plistlib.loads(raw); st = d.get('NSServicesStatus', {})
-mid = lambda k: k[len('(null) - '):-len(' - runWorkflowAsService')]
-gone = [k for k in st if k.startswith('(null) - ') and k.endswith(' - runWorkflowAsService') and mid(k) in titles]
-if os.environ.get('DRYFLAG') == '1':
-    print('  [пробно] убрать из списка служб записей:', len(gone))
-else:
-    for k in gone: del st[k]
-    subprocess.run(['defaults', 'import', 'pbs', '-'], input=plistlib.dumps(d), check=True)
-    print('  убрано записей из списка служб:', len(gone))
-PY
-do_ "/System/Library/CoreServices/pbs -flush"
-do_ "killall ControlStrip 2>/dev/null || true"
+# Настройки Touch Bar меняли только старые версии; новая установка их не трогает, значит и откатывать нечего.
+if [ -f "$SUPPORT/quick-actions.json" ]; then
+  /bin/bash "$(dirname "$0")/restore-touchbar.sh" ${DRYARG[@]+"${DRYARG[@]}"}
+fi
 
 say "строка состояния Claude Code и команда claude"
 do_ "/usr/bin/python3 -I -c \"import json,os;p=os.path.expanduser('~/.claude/settings.json');d=json.load(open(p)) if os.path.exists(p) else {};c=(d.get('statusLine') or {}).get('command','');(d.pop('statusLine',None),json.dump(d,open(p,'w'),indent=2)) if 'touchbar-layers' in c else None\""
@@ -82,4 +36,4 @@ say "удаляю приложение, настройки, кэш и журна
 do_ "rm -rf '$SUPPORT' '$HOME/Library/Caches/touchbar-layers'"
 do_ "rm -f '$HOME'/Library/Logs/touchbar-layers-*.log"
 
-[ $DRY = 1 ] && say "это был пробный запуск, ничего не изменено" || say "готово: TouchBar Layers удалён, Touch Bar работает как раньше"
+[ $DRY = 1 ] && say "это был пробный запуск, ничего не изменено" || say "готово: TouchBar Layers удалён"

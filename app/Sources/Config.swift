@@ -26,20 +26,17 @@ struct ItemConfig: Decodable {
 struct ProfileConfig: Decodable {
     let id: String
     let name: String
-    let native: Bool?
-    let systemMode: String?   // для native: режим штатного Touch Bar (app | fullControlStrip)
+    let native: Bool?         // only so loadConfig can drop System/Native entries from old configs
     let items: [ItemConfig]?
 }
 
 struct Config: Decodable {
-    let defaultProfile: String
     let profiles: [ProfileConfig]
 }
 
 enum Paths {
     static let home = FileManager.default.homeDirectoryForCurrentUser
     static let support = home.appendingPathComponent("Library/Application Support/touchbar-layers", isDirectory: true)
-    static let state = support.appendingPathComponent("state.json")
     static let quotaDir = home.appendingPathComponent("Library/Caches/touchbar-layers", isDirectory: true)
     static let quota = quotaDir.appendingPathComponent("quota.json")
     static var config: URL {
