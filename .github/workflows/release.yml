@@ -18,7 +18,8 @@ jobs:
       - name: Unit tests
         run: node --test test/*.test.mjs
       - name: Build the app
-        run: ./scripts/build-app.sh
+        # Universal: one download runs on both Apple Silicon and Intel Macs.
+        run: TBL_ARCH=universal ./scripts/build-app.sh
       - name: Package
         run: |
           OUT="$RUNNER_TEMP/pkg"
