@@ -1,0 +1,16 @@
+"need" = "%s is nodig, maar is niet gevonden. Installeer het en probeer het opnieuw.";
+"app" = "App wordt voorbereid";
+"files" = "Bestanden worden gekopieerd";
+"agents_failed" = "Fout: achtergrondprocessen zijn niet gestart: %s. Logbestanden: %s";
+"install_error" = "Installatie mislukt, achtergrondprocessen worden opnieuw gestart";
+"restore" = "Touch Bar-instellingen en Fn-knoppen van de oude versie worden ongedaan gemaakt";
+"sudo_hint" = "Voer dit uit om de Touch Bar-instellingen toe te passen: %s";
+"status_busy" = "Claude Code gebruikt al een andere statusregel. Die is niet gewijzigd, dus de Claude-tegel blijft leeg.";
+"status_ok" = "Statusregel van Claude Code gekoppeld";
+"status_fail" = "De statusregel van Claude Code kon niet worden gekoppeld. Controleer %s. Al het andere is geïnstalleerd.";
+"done" = "Klaar. Tik op TBL in de Control Strip. Ontbreekt het, zet dan de weergave van de Control Strip aan via Systeeminstellingen > Toetsenbord > Touch Bar-instellingen.";
+"stopping" = "Achtergrondprocessen worden gestopt";
+"removing" = "App, statusregel van Claude Code, instellingen, cache en logbestanden worden verwijderd";
+"dry_done" = "Proefuitvoering, er is niets gewijzigd";
+"removed" = "TouchBar Layers is verwijderd";
+"claude_missing" = "Claude Code is niet gevonden. Open de Claude-app één keer en probeer het opnieuw.";

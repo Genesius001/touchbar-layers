@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Służy do pokazywania pogody w Twojej okolicy. Położenie jest zaokrąglane do około 11 km i wysyłane tylko do serwisu pogodowego.";

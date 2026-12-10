@@ -1,0 +1,16 @@
+"need" = "%s gerekli ancak bulunamadı. Yükleyip yeniden deneyin.";
+"app" = "Uygulama hazırlanıyor";
+"files" = "Dosyalar kopyalanıyor";
+"agents_failed" = "Hata: arka plan işlemleri başlamadı: %s. Günlükler: %s";
+"install_error" = "Yükleme başarısız oldu, arka plan işlemleri yeniden başlatılıyor";
+"restore" = "Eski sürümün Touch Bar ayarları ve Fn düğmeleri geri alınıyor";
+"sudo_hint" = "Touch Bar ayarlarını uygulamak için şunu çalıştırın: %s";
+"status_busy" = "Claude Code zaten başka bir durum satırı kullanıyor. Değiştirilmedi, bu yüzden Claude kutusu boş kalacak.";
+"status_ok" = "Claude Code durum satırı bağlandı";
+"status_fail" = "Claude Code durum satırı bağlanamadı. %s dosyasını kontrol edin. Diğer her şey yüklendi.";
+"done" = "Bitti. Control Strip’te TBL’ye dokunun. Görünmüyorsa Sistem Ayarları > Klavye > Touch Bar Ayarları bölümünde Control Strip’i göster seçeneğini açın.";
+"stopping" = "Arka plan işlemleri durduruluyor";
+"removing" = "Uygulama, Claude Code durum satırı, ayarlar, önbellek ve günlükler kaldırılıyor";
+"dry_done" = "Deneme çalıştırması, hiçbir şey değiştirilmedi";
+"removed" = "TouchBar Layers kaldırıldı";
+"claude_missing" = "Claude Code bulunamadı. Claude uygulamasını bir kez açıp yeniden deneyin.";

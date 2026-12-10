@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Wird verwendet, um das Wetter an deinem Standort anzuzeigen. Der Standort wird auf etwa 11 km gerundet und nur an den Wetterdienst gesendet.";

@@ -1,0 +1,1 @@
+NSLocationUsageDescription = "Usada para mostrar o clima de onde você está. Sua localização é arredondada para cerca de 11 km e enviada apenas ao serviço de meteorologia.";
