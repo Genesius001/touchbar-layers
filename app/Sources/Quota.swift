@@ -163,3 +163,93 @@ final class QuotaView: NSStackView {
         for (r, w) in zip(rows, wins) { r.update(w, stale: stale, now: now) }
     }
 }
+
+// A tool whose usage the AI layer can show. Adding a tool is one line here.
+struct Tool {
+    let id: String      // provider key in quota.json
+    let name: String    // a brand, not translated
+    let apps: [String]  // candidate app paths, first installed one wins
+
+    static let all = [
+        Tool(id: "claude", name: "Claude", apps: ["/Applications/Claude.app"]),
+        Tool(id: "codex", name: "Codex", apps: ["/Applications/Codex.app", "/Applications/ChatGPT.app"]),
+    ]
+}
+
+// The AI layer: the tools that are available, one with its usage, or only icons with one usage opened.
+// Updated in place; the stack is rebuilt only when what it shows changes.
+final class ToolsView: NSStackView {
+    private final class Entry {
+        let tool: Tool
+        var app: String?
+        let image = NSImageView()
+        let quota: QuotaView
+        var icon: TapView?
+        var usage: TapView?
+        init(_ tool: Tool) { self.tool = tool; quota = QuotaView(provider: tool.id) }
+        func open() { if let app { Actions.run(ActionConfig(action: "launchApp", app: app, url: nil, profile: nil)) } }
+    }
+
+    private let entries = Tool.all.map(Entry.init)
+    private let none = QuotaView(provider: "")
+    private var selected: String?
+    private var single = false
+    private var cache: QuotaCache?
+
+    init() {
+        super.init(frame: .zero)
+        orientation = .horizontal
+        spacing = 6
+        alignment = .centerY
+        for e in entries {
+            e.image.imageScaling = .scaleProportionallyUpOrDown
+            e.image.translatesAutoresizingMaskIntoConstraints = false
+            e.image.widthAnchor.constraint(equalToConstant: 36).isActive = true
+            e.image.heightAnchor.constraint(equalToConstant: 30).isActive = true
+            let refresh = ActionConfig(action: "refreshQuota", app: nil, url: nil, profile: nil)
+            e.icon = TapView(content: e.image, run: { [weak self, weak e] in
+                guard let self, let e else { return }
+                if self.single {
+                    e.open()
+                } else {
+                    self.selected = self.selected == e.tool.id ? nil : e.tool.id
+                    self.update(self.cache)
+                }
+            }, runLong: nil)
+            e.usage = TapView(content: e.quota, run: { [weak e] in e?.open() }, runLong: { Actions.run(refresh) })
+            e.icon?.setAccessibilityElement(true)
+            e.icon?.setAccessibilityRole(.button)
+            e.icon?.setAccessibilityLabel(e.tool.name)
+        }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func update(_ cache: QuotaCache?, now: Date = Date()) {
+        self.cache = cache
+        for e in entries {
+            let path = e.tool.apps.first { FileManager.default.fileExists(atPath: $0) }
+            if e.image.image == nil || path != e.app {
+                e.image.image = path.map { NSWorkspace.shared.icon(forFile: URL(fileURLWithPath: $0).resolvingSymlinksInPath().path) }
+                    ?? NSImage(systemSymbolName: "terminal", accessibilityDescription: nil)
+            }
+            e.app = path
+        }
+        let live = entries.filter { e in
+            let p = cache?.providers?[e.tool.id]
+            return !(p?.windows ?? []).isEmpty && p?.error != "codex_not_found"
+        }
+        let shown = live.isEmpty ? entries.filter { $0.app != nil } : live
+        if shown.count < 2 || !shown.contains(where: { $0.tool.id == selected }) { selected = nil }
+        single = shown.count == 1
+        var views: [NSView] = []
+        for e in shown {
+            e.quota.update(live.isEmpty ? nil : cache, now: now)
+            e.icon?.setAccessibilityExpanded(shown.count == 1 || e.tool.id == selected)
+            views += [e.icon, shown.count == 1 || e.tool.id == selected ? e.usage : nil].compactMap { $0 }
+        }
+        if shown.isEmpty { none.update(nil); views = [none] }
+        guard views != arrangedSubviews else { return }
+        arrangedSubviews.forEach { $0.removeFromSuperview() }
+        views.forEach { addArrangedSubview($0) }
+    }
+}

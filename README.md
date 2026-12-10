@@ -26,7 +26,11 @@ If you live in Codex and Claude Code, the question you ask most often is *"how m
 - **Every window** each provider reports: Claude 5‑hour and weekly, Codex weekly (and 5‑hour on plans that have it).
 - **Percent left**, never "used", with a bar and the time until the window resets.
 - **Colour by state** and a **stale marker** when data is old, so the numbers never lie.
-- Tap a logo to open ChatGPT or Claude; long‑press a tile to refresh now.
+- The layer shows the tools that are available (data present, and not uninstalled). With one, its logo and limits are shown straight away. With two or more, only the logos show: tap a logo to open its limits next to it, tap it again to close them, tap another logo to switch. Tap the limits to open the app; long‑press them to refresh now.
+
+![Two tools: only their logos](docs/screens/ai-tools.png)
+
+![Claude tapped: its limits open next to the logo](docs/screens/ai-tools-open.png)
 
 ## More layers
 
@@ -137,7 +141,7 @@ Rollback removes the background agents, the app, its settings, cache and logs, t
 
 Your own copies live in `~/Library/Application Support/touchbar-layers/`. Updates never overwrite a file you have changed; an unchanged `profiles.json` follows the new default (`install.sh --reset-profiles` restores the defaults). After editing, close the layer and open it again from normal to apply; new market tiles get their first value within five minutes.
 
-**`profiles.json`** lists the layers and the tiles on each. Tile types: `quota`, `appIcon`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`, `text`. Every tile can have `onTap` and `onLongPress` actions (`launchApp`, `openURL`, `refreshQuota`, `switchProfile`).
+**`profiles.json`** lists the layers and the tiles on each. Tile types: `tools` (the whole AI layer), `quota`, `appIcon`, `value`, `clock`, `vpn`, `disk`, `battery`, `weatherIcon`, `flexibleSpace`, `text`. Every tile can have `onTap` and `onLongPress` actions (`launchApp`, `openURL`, `refreshQuota`, `switchProfile`).
 
 Rates and prices are `value` tiles. Put any pair in `source`:
 

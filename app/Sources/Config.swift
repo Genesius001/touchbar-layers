@@ -10,7 +10,7 @@ struct ActionConfig: Decodable {
 }
 
 struct ItemConfig: Decodable {
-    let type: String?         // text (по умолчанию) | appIcon | quota
+    let type: String?         // text (по умолчанию) | appIcon | quota | tools
     let text: String?
     let color: String?        // "R,G,B" 0–255
     let width: Double?

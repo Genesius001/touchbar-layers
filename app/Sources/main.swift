@@ -4,14 +4,18 @@
 
 import AppKit
 
-// Обёртка элемента: короткое и долгое нажатие из конфигурации.
+// Обёртка элемента: короткое и долгое нажатие из конфигурации или замыкания.
 final class TapView: NSView {
-    let onTap: ActionConfig?
-    let onLong: ActionConfig?
+    let onTap: (() -> Void)?
+    let onLong: (() -> Void)?
 
-    init(content: NSView, onTap: ActionConfig?, onLong: ActionConfig?) {
-        self.onTap = onTap
-        self.onLong = onLong
+    convenience init(content: NSView, onTap: ActionConfig?, onLong: ActionConfig?) {
+        self.init(content: content, run: onTap.map { a in { Actions.run(a) } }, runLong: onLong.map { a in { Actions.run(a) } })
+    }
+
+    init(content: NSView, run: (() -> Void)?, runLong: (() -> Void)?) {
+        onTap = run
+        onLong = runLong
         super.init(frame: .zero)
         content.translatesAutoresizingMaskIntoConstraints = false
         addSubview(content)
@@ -35,8 +39,9 @@ final class TapView: NSView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    @objc func tap() { Actions.run(onTap) }
-    @objc func long(_ g: NSPressGestureRecognizer) { if g.state == .began { Actions.run(onLong) } }
+    @objc func tap() { onTap?() }
+    override func accessibilityPerformPress() -> Bool { onTap?(); return onTap != nil }
+    @objc func long(_ g: NSPressGestureRecognizer) { if g.state == .began { onLong?() } }
 }
 
 final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
@@ -52,6 +57,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     var statusItem: NSStatusItem?
     var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
     var quotaViews: [QuotaView] = []
+    var toolsViews: [ToolsView] = []
     var valueViews: [ValueView] = []
     var clockViews: [ClockView] = []
     var vpnViews: [VPNView] = []
@@ -136,7 +142,7 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         visibilityObservation = nil
         if let old = bar { PrivateTB.dismiss(old); bar = nil }
         items = [:]
-        quotaViews = []; valueViews = []; clockViews = []; vpnViews = []; batteryViews = []; diskViews = []; weatherIcons = []
+        quotaViews = []; toolsViews = []; valueViews = []; clockViews = []; vpnViews = []; batteryViews = []; diskViews = []; weatherIcons = []
     }
 
     func apply() {
@@ -218,6 +224,11 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
             qv.update(QuotaLogic.load())
             quotaViews.append(qv)
             content = qv
+        case "tools":
+            let tv = ToolsView()
+            tv.update(QuotaLogic.load())
+            toolsViews.append(tv)
+            content = tv
         case "value":
             let v = ValueView(label: cfg.label ?? "", source: cfg.source ?? "", format: cfg.format ?? "rate")
             v.update(MonitorData.load())
@@ -248,9 +259,10 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     // MARK: данные лимитов
 
     func refreshQuota() {
-        guard !quotaViews.isEmpty else { return }
+        guard !quotaViews.isEmpty || !toolsViews.isEmpty else { return }
         let cache = QuotaLogic.load()
         quotaViews.forEach { $0.update(cache) }
+        toolsViews.forEach { $0.update(cache) }
     }
 
     func refreshMonitorData() {
