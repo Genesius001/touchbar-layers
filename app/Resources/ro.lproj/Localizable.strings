@@ -6,3 +6,16 @@
 "Apps" = "Aplicații";
 "Touch Bar layers" = "Straturi Touch Bar";
 "N/A" = "N/D";
+"Connect Cursor…" = "Conectați Cursor…";
+"Disconnect Cursor" = "Deconectați Cursor";
+"Continue" = "Continuați";
+"Cancel" = "Anulați";
+"Could not connect Cursor. Please try again." = "Cursor nu a putut fi conectat. Încercați din nou.";
+"Cursor consent" = "TouchBar Layers citește utilizarea Cursor prin instrumentul oficial în linie de comandă al Cursor. Dacă este nevoie, îl instalează și deschide browserul pentru autentificare. Instrumentul poate folosi un singur dosar gol. Autentificarea rămâne în instrumentul Cursor.";
+"Install Cursor’s command-line tool" = "Instalați instrumentul în linie de comandă Cursor";
+"Sign in to Cursor in your browser" = "Autentificați-vă la Cursor în browser";
+"Read your usage" = "Citiți utilizarea";
+"Cursor files note" = "Dacă macOS cere acces la fișierele dvs., puteți alege Nu permiteți. Nu este necesar.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor este conectat. Deschideți stratul AI pentru a vedea utilizarea.";
+"Done" = "Gata";
+"Try Again" = "Încercați din nou";

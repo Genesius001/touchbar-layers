@@ -6,3 +6,16 @@
 "Apps" = "アプリ";
 "Touch Bar layers" = "Touch Barレイヤー";
 "N/A" = "データなし";
+"Connect Cursor…" = "Cursorを接続…";
+"Disconnect Cursor" = "Cursorの接続を解除";
+"Continue" = "続ける";
+"Cancel" = "キャンセル";
+"Could not connect Cursor. Please try again." = "Cursorに接続できませんでした。もう一度お試しください。";
+"Cursor consent" = "TouchBar Layersは、Cursor公式のコマンドラインツールを通じてCursorの使用状況を読み取ります。必要に応じてツールをインストールし、サインインのためにブラウザを開きます。ツールには空のフォルダ1つの使用を許可します。サインイン情報はCursorのツール内に保持されます。";
+"Install Cursor’s command-line tool" = "Cursorのコマンドラインツールをインストール";
+"Sign in to Cursor in your browser" = "ブラウザでCursorにサインイン";
+"Read your usage" = "使用状況を読み取る";
+"Cursor files note" = "macOSからファイルへのアクセスを求められた場合は、「許可しない」を選んでかまいません。アクセスは不要です。";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursorを接続しました。AIレイヤーを開くと使用状況が表示されます。";
+"Done" = "完了";
+"Try Again" = "やり直す";

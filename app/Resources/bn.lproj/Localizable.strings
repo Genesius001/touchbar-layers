@@ -6,3 +6,16 @@
 "Apps" = "অ্যাপ";
 "Touch Bar layers" = "টাচ বার স্তর";
 "N/A" = "তথ্য নেই";
+"Connect Cursor…" = "Cursor সংযুক্ত করুন…";
+"Disconnect Cursor" = "Cursor সংযোগ বিচ্ছিন্ন করুন";
+"Continue" = "চালিয়ে যান";
+"Cancel" = "বাতিল";
+"Could not connect Cursor. Please try again." = "Cursor সংযুক্ত করা যায়নি। আবার চেষ্টা করুন।";
+"Cursor consent" = "TouchBar Layers আপনার Cursor ব্যবহার Cursor-এর অফিসিয়াল কমান্ড-লাইন টুলের মাধ্যমে পড়ে। প্রয়োজনে এটি টুলটি ইনস্টল করে এবং সাইন ইন করতে ব্রাউজার খোলে। টুলটি একটি খালি ফোল্ডার ব্যবহারের অনুমতি পায়। আপনার সাইন-ইন Cursor-এর টুলেই থাকে।";
+"Install Cursor’s command-line tool" = "Cursor-এর কমান্ড-লাইন টুল ইনস্টল করুন";
+"Sign in to Cursor in your browser" = "ব্রাউজারে Cursor-এ সাইন ইন করুন";
+"Read your usage" = "আপনার ব্যবহার পড়ুন";
+"Cursor files note" = "macOS আপনার ফাইলে প্রবেশের অনুমতি চাইলে “অনুমতি দেবেন না” বেছে নিতে পারেন। এটি প্রয়োজন নেই।";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor সংযুক্ত হয়েছে। ব্যবহার দেখতে AI স্তর খুলুন।";
+"Done" = "সম্পন্ন";
+"Try Again" = "আবার চেষ্টা করুন";

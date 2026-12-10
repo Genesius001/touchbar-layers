@@ -6,3 +6,16 @@
 "Apps" = "Ứng dụng";
 "Touch Bar layers" = "Các lớp Touch Bar";
 "N/A" = "Không có";
+"Connect Cursor…" = "Kết nối Cursor…";
+"Disconnect Cursor" = "Ngắt kết nối Cursor";
+"Continue" = "Tiếp tục";
+"Cancel" = "Hủy";
+"Could not connect Cursor. Please try again." = "Không thể kết nối Cursor. Hãy thử lại.";
+"Cursor consent" = "TouchBar Layers đọc mức sử dụng Cursor của bạn qua công cụ dòng lệnh chính thức của Cursor. Nếu cần, ứng dụng sẽ cài đặt công cụ đó và mở trình duyệt để bạn đăng nhập. Công cụ được phép dùng một thư mục trống. Thông tin đăng nhập vẫn nằm trong công cụ của Cursor.";
+"Install Cursor’s command-line tool" = "Cài đặt công cụ dòng lệnh của Cursor";
+"Sign in to Cursor in your browser" = "Đăng nhập Cursor trong trình duyệt";
+"Read your usage" = "Đọc mức sử dụng của bạn";
+"Cursor files note" = "Nếu macOS hỏi quyền truy cập tệp của bạn, bạn có thể chọn Không cho phép. Quyền này không cần thiết.";
+"Cursor is connected. Open the AI layer to see your usage." = "Đã kết nối Cursor. Mở lớp AI để xem mức sử dụng.";
+"Done" = "Xong";
+"Try Again" = "Thử lại";

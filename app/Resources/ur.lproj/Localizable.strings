@@ -6,3 +6,16 @@
 "Apps" = "ایپس";
 "Touch Bar layers" = "ٹچ بار کی تہیں";
 "N/A" = "دستیاب نہیں";
+"Connect Cursor…" = "‏Cursor منسلک کریں…";
+"Disconnect Cursor" = "‏Cursor منقطع کریں";
+"Continue" = "جاری رکھیں";
+"Cancel" = "منسوخ کریں";
+"Could not connect Cursor. Please try again." = "‏Cursor منسلک نہیں ہو سکا۔ دوبارہ کوشش کریں۔";
+"Cursor consent" = "‏TouchBar Layers آپ کا Cursor استعمال Cursor کے سرکاری کمانڈ لائن ٹول کے ذریعے پڑھتا ہے۔ ضرورت ہو تو یہ ٹول انسٹال کرتا ہے اور سائن اِن کے لیے براؤزر کھولتا ہے۔ ٹول کو ایک خالی فولڈر استعمال کرنے کی اجازت ملتی ہے۔ آپ کا سائن اِن Cursor کے ٹول ہی میں رہتا ہے۔";
+"Install Cursor’s command-line tool" = "‏Cursor کا کمانڈ لائن ٹول انسٹال کریں";
+"Sign in to Cursor in your browser" = "اپنے براؤزر میں Cursor میں سائن اِن کریں";
+"Read your usage" = "آپ کا استعمال پڑھیں";
+"Cursor files note" = "اگر macOS آپ کی فائلوں تک رسائی مانگے تو آپ “اجازت نہ دیں” چن سکتے ہیں۔ اس کی ضرورت نہیں۔";
+"Cursor is connected. Open the AI layer to see your usage." = "‏Cursor منسلک ہو گیا ہے۔ اپنا استعمال دیکھنے کے لیے AI تہہ کھولیں۔";
+"Done" = "ہو گیا";
+"Try Again" = "دوبارہ کوشش کریں";

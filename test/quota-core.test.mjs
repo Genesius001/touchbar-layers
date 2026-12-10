@@ -2,12 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, claudeUsageText, colorFor,
+  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, normalizeCursor, claudeUsageText, colorFor,
   formatDuration, providerState, windowExpired, renderTile, nextBackoff, mayRequest,
   MIN_INTERVAL_MS, MAX_BACKOFF_MS,
 } from '../lib/quota-core.mjs';
 
 const NOW = Date.parse('2026-12-08T16:00:00Z');
+
+test('Cursor: plan usage and the reset date, which has no year', () => {
+  const screen = 'Loading usage data... ─── Usage • Pro Resets 9 Jan Monthly plan Category Current Usage Included 5% used ███ Auto 5% used API 0% used';
+  const { windows, plan } = normalizeCursor(screen, NOW);
+  assert.equal(plan, 'Pro');
+  assert.equal(windows[0].remainingPercent, 95);
+  assert.equal(new Date(windows[0].resetsAt).getTime(), new Date(2027, 0, 9).getTime());
+  assert.equal(new Date(normalizeCursor('Resets 20 Dec Included 5% used', NOW).windows[0].resetsAt).getFullYear(), 2026);
+  assert.equal(normalizeCursor('Included 5% used', NOW).windows[0].resetsAt, null);
+  assert.deepEqual(normalizeCursor('Loading usage data...', NOW).windows, []);
+});
 
 test('Claude: text of /usage, with reset times that have no year', () => {
   const text = 'You are currently using your subscription\n\nCurrent session: 95% used · 3h 17m of 5h · resets Dec 17 at 5:10pm (Asia/Karachi)\nCurrent week (all models): 10% used · day 1 of 7 · resets Jan 2 at 12am (Asia/Karachi)\n\nLast 24h · 1609 requests\n  99%  Review sessions';

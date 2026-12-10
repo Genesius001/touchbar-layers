@@ -6,3 +6,16 @@
 "Apps" = "Apps";
 "Touch Bar layers" = "Touch Bar-lagen";
 "N/A" = "n.v.t.";
+"Connect Cursor…" = "Verbind Cursor…";
+"Disconnect Cursor" = "Ontkoppel Cursor";
+"Continue" = "Ga door";
+"Cancel" = "Annuleer";
+"Could not connect Cursor. Please try again." = "Cursor kon niet worden verbonden. Probeer het opnieuw.";
+"Cursor consent" = "TouchBar Layers leest je Cursor-gebruik via het officiële opdrachtregelprogramma van Cursor. Zo nodig wordt dat geïnstalleerd en opent je browser zodat je kunt inloggen. Het programma mag één lege map gebruiken. Je inloggegevens blijven bij het programma van Cursor.";
+"Install Cursor’s command-line tool" = "Installeer het opdrachtregelprogramma van Cursor";
+"Sign in to Cursor in your browser" = "Log in bij Cursor in je browser";
+"Read your usage" = "Lees je gebruik";
+"Cursor files note" = "Als macOS om toegang tot je bestanden vraagt, kun je Sta niet toe kiezen. Die toegang is niet nodig.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor is verbonden. Open de AI-laag om je gebruik te zien.";
+"Done" = "Gereed";
+"Try Again" = "Probeer opnieuw";

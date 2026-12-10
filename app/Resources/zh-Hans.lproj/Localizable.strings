@@ -6,3 +6,16 @@
 "Apps" = "应用";
 "Touch Bar layers" = "触控栏图层";
 "N/A" = "无数据";
+"Connect Cursor…" = "连接 Cursor…";
+"Disconnect Cursor" = "断开 Cursor";
+"Continue" = "继续";
+"Cancel" = "取消";
+"Could not connect Cursor. Please try again." = "无法连接 Cursor。请重试。";
+"Cursor consent" = "TouchBar Layers 通过 Cursor 官方命令行工具读取您的 Cursor 用量。如有需要,它会安装该工具并打开浏览器供您登录。该工具只获准使用一个空文件夹。您的登录信息保留在 Cursor 的工具中。";
+"Install Cursor’s command-line tool" = "安装 Cursor 的命令行工具";
+"Sign in to Cursor in your browser" = "在浏览器中登录 Cursor";
+"Read your usage" = "读取您的用量";
+"Cursor files note" = "如果 macOS 询问是否允许访问您的文件,可以选择“不允许”。这并非必需。";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor 已连接。打开 AI 图层即可查看用量。";
+"Done" = "完成";
+"Try Again" = "重试";

@@ -6,3 +6,16 @@
 "Apps" = "Aplikacje";
 "Touch Bar layers" = "Warstwy paska Touch Bar";
 "N/A" = "brak";
+"Connect Cursor…" = "Połącz Cursor…";
+"Disconnect Cursor" = "Odłącz Cursor";
+"Continue" = "Dalej";
+"Cancel" = "Anuluj";
+"Could not connect Cursor. Please try again." = "Nie udało się połączyć Cursor. Spróbuj ponownie.";
+"Cursor consent" = "TouchBar Layers odczytuje użycie Cursor za pomocą oficjalnego narzędzia wiersza poleceń Cursor. W razie potrzeby instaluje je i otwiera przeglądarkę, aby można było się zalogować. Narzędzie może używać jednego pustego folderu. Dane logowania pozostają w narzędziu Cursor.";
+"Install Cursor’s command-line tool" = "Zainstaluj narzędzie wiersza poleceń Cursor";
+"Sign in to Cursor in your browser" = "Zaloguj się do Cursor w przeglądarce";
+"Read your usage" = "Odczytaj użycie";
+"Cursor files note" = "Jeśli macOS zapyta o dostęp do Twoich plików, możesz wybrać Nie pozwalaj. Nie jest on potrzebny.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor jest połączony. Otwórz warstwę AI, aby zobaczyć użycie.";
+"Done" = "Gotowe";
+"Try Again" = "Spróbuj ponownie";

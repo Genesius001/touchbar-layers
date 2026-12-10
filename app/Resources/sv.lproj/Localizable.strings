@@ -6,3 +6,16 @@
 "Apps" = "Appar";
 "Touch Bar layers" = "Touch Bar-lager";
 "N/A" = "Saknas";
+"Connect Cursor…" = "Anslut Cursor…";
+"Disconnect Cursor" = "Koppla från Cursor";
+"Continue" = "Fortsätt";
+"Cancel" = "Avbryt";
+"Could not connect Cursor. Please try again." = "Det gick inte att ansluta Cursor. Försök igen.";
+"Cursor consent" = "TouchBar Layers läser din Cursor-användning via Cursors officiella kommandoradsverktyg. Vid behov installeras verktyget och webbläsaren öppnas så att du kan logga in. Verktyget får använda en enda tom mapp. Din inloggning stannar i Cursors verktyg.";
+"Install Cursor’s command-line tool" = "Installera Cursors kommandoradsverktyg";
+"Sign in to Cursor in your browser" = "Logga in på Cursor i webbläsaren";
+"Read your usage" = "Läs av din användning";
+"Cursor files note" = "Om macOS frågar om åtkomst till dina filer kan du välja Tillåt inte. Den behövs inte.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor är anslutet. Öppna AI-lagret för att se din användning.";
+"Done" = "Klar";
+"Try Again" = "Försök igen";

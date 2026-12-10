@@ -6,3 +6,16 @@
 "Apps" = "Програми";
 "Touch Bar layers" = "Шари Touch Bar";
 "N/A" = "Н/Д";
+"Connect Cursor…" = "Під’єднати Cursor…";
+"Disconnect Cursor" = "Від’єднати Cursor";
+"Continue" = "Продовжити";
+"Cancel" = "Скасувати";
+"Could not connect Cursor. Please try again." = "Не вдалося під’єднати Cursor. Спробуйте ще раз.";
+"Cursor consent" = "TouchBar Layers дізнається про використання Cursor через офіційну програму Cursor для командного рядка. За потреби її буде встановлено, і відкриється браузер для входу. Програмі дозволено використовувати одну порожню папку. Дані входу залишаються в програмі Cursor.";
+"Install Cursor’s command-line tool" = "Установлення програми Cursor для командного рядка";
+"Sign in to Cursor in your browser" = "Вхід у Cursor у браузері";
+"Read your usage" = "Читання використання";
+"Cursor files note" = "Якщо macOS запитає доступ до ваших файлів, можна вибрати «Не дозволяти». Він не потрібен.";
+"Cursor is connected. Open the AI layer to see your usage." = "Cursor під’єднано. Відкрийте шар AI, щоб побачити використання.";
+"Done" = "Готово";
+"Try Again" = "Повторити";

@@ -173,6 +173,7 @@ struct Tool {
     static let all = [
         Tool(id: "claude", name: "Claude", apps: ["/Applications/Claude.app"]),
         Tool(id: "codex", name: "Codex", apps: ["/Applications/Codex.app", "/Applications/ChatGPT.app"]),
+        Tool(id: "cursor", name: "Cursor", apps: ["/Applications/Cursor.app"]),
     ]
 }
 
@@ -236,9 +237,9 @@ final class ToolsView: NSStackView {
         }
         let live = entries.filter { e in
             let p = cache?.providers?[e.tool.id]
-            return !(p?.windows ?? []).isEmpty && p?.error != "codex_not_found"
+            return !(p?.windows ?? []).isEmpty && p?.error?.hasSuffix("_not_found") != true
         }
-        let shown = live.isEmpty ? entries.filter { $0.app != nil } : live
+        let shown = live.isEmpty ? entries.filter { $0.app != nil && ($0.tool.id != "cursor" || Cursor.connected) } : live
         if shown.count < 2 || !shown.contains(where: { $0.tool.id == selected }) { selected = nil }
         single = shown.count == 1
         var views: [NSView] = []
