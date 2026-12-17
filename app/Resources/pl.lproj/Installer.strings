@@ -5,7 +5,7 @@
 "install_error" = "Instalacja nie powiodła się, ponowne uruchamianie procesów w tle";
 "restore" = "Cofanie ustawień paska Touch Bar i przycisków Fn starej wersji";
 "sudo_hint" = "Aby zastosować ustawienia paska Touch Bar, uruchom: %s";
-"status_busy" = "Claude Code używa już innego wiersza stanu. Nie został on zmieniony, więc kafelek Claude pozostanie pusty.";
+"status_busy" = "Claude Code używa już innego wiersza stanu. Nie został on zmieniony.";
 "status_ok" = "Połączono wiersz stanu Claude Code";
 "status_fail" = "Nie udało się połączyć wiersza stanu Claude Code. Sprawdź %s. Wszystko inne jest zainstalowane.";
 "done" = "Gotowe. Stuknij TBL na pasku Control Strip. Jeśli go nie ma, włącz pokazywanie Control Strip w Ustawieniach systemowych > Klawiatura > Ustawienia paska Touch Bar.";

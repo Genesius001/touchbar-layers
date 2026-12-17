@@ -5,7 +5,7 @@
 "install_error" = "Installazione non riuscita, riavvio dei processi in background";
 "restore" = "Annullamento delle impostazioni della Touch Bar e dei pulsanti Fn della vecchia versione";
 "sudo_hint" = "Per applicare le impostazioni della Touch Bar, esegui: %s";
-"status_busy" = "Claude Code usa già un’altra riga di stato. Non è stata modificata, quindi il riquadro di Claude resterà vuoto.";
+"status_busy" = "Claude Code usa già un’altra riga di stato. Non è stata modificata.";
 "status_ok" = "Riga di stato di Claude Code collegata";
 "status_fail" = "Impossibile collegare la riga di stato di Claude Code. Controlla %s. Tutto il resto è installato.";
 "done" = "Fatto. Tocca TBL nella Control Strip. Se non c’è, attiva Mostra Control Strip in Impostazioni di Sistema > Tastiera > Impostazioni Touch Bar.";

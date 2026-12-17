@@ -5,7 +5,7 @@
 "install_error" = "Instalasi gagal, memulai ulang proses latar belakang";
 "restore" = "Membatalkan pengaturan Touch Bar dan tombol Fn dari versi lama";
 "sudo_hint" = "Untuk menerapkan pengaturan Touch Bar, jalankan: %s";
-"status_busy" = "Claude Code sudah memakai baris status lain. Baris itu tidak diubah, jadi ubin Claude akan tetap kosong.";
+"status_busy" = "Claude Code sudah memakai baris status lain. Baris itu tidak diubah.";
 "status_ok" = "Baris status Claude Code terhubung";
 "status_fail" = "Tidak dapat menghubungkan baris status Claude Code. Periksa %s. Selebihnya sudah terinstal.";
 "done" = "Selesai. Ketuk TBL di Control Strip. Jika tidak ada, aktifkan Tampilkan Control Strip di Pengaturan Sistem > Papan Ketik > Pengaturan Touch Bar.";

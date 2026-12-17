@@ -35,7 +35,7 @@ unzip -oq touchbar-layers.zip && cd touchbar-layers && ./scripts/install.sh
 
 Если стояла старая версия (с кнопками Fn), при первой установке настройки Touch Bar один раз возвращаются, а её быстрые действия удаляются (чужие остаются). Чтобы вернувшиеся настройки подействовали, выполните `sudo pkill TouchBarServer` (скрипт сам `sudo` не запускает).
 
-Для лимитов Claude один раз выполните в Терминале `cd ~/Library/Application\ Support/touchbar-layers/probe && ~/.local/bin/claude`, войдите в подписку, если попросит, ответьте «Yes, I trust this folder» (это пустая служебная папка для проверок) и наберите `/exit`. Сама программа на этот вопрос не отвечает. Лимиты приходят только для подписок Claude Pro и Max. Каждая проверка — настоящий короткий запрос, около 144 в сутки, это малая часть лимита.
+Для лимитов Claude один раз войдите в Claude Code (`~/.local/bin/claude` в Терминале) с подпиской Claude Pro или Max. Раз в минуту их сообщает команда `claude -p /usage`: она учитывает и claude.ai, и другие устройства и не расходует лимит.
 
 Погода: при автоопределении места координаты, округлённые до 0,1° (около 11 км), отправляются в Open‑Meteo. Если выключить `location.auto`, отправляются координаты города из `settings.json`. Чтобы не отправлять ничего, уберите плитки погоды из слоя Status.
 
@@ -58,7 +58,6 @@ unzip -oq touchbar-layers.zip && cd touchbar-layers && ./scripts/install.sh
 
 - `TouchBarLayers.app` (Swift) добавляет кнопку TBL в Control Strip и рисует слои через закрытый API Touch Bar. Настройки macOS для Touch Bar и Fn не меняет.
 - `ai-quota.mjs` (Node) раз в 5 минут собирает Codex (через `codex app-server`), курсы и погоду. Пишет кэш в `~/Library/Caches/touchbar-layers`.
-- Claude: раз в 10 минут `scripts/claude-probe.py` задаёт Claude Code вопрос в одну букву моделью haiku, строка состояния
-  (`scripts/claude-statusline.mjs`) сохраняет только проценты и время сброса. Связку ключей и токены программа не трогает.
+- Claude: раз в минуту `claude -p /usage`; а пока вы работаете в Claude Code, его строка состояния (`scripts/claude-statusline.mjs`) сохраняет только проценты и время сброса. Связку ключей и токены программа не трогает.
 - Настройки: `~/Library/Application Support/touchbar-layers/` (`profiles.json`, `settings.json`).
 - Тесты: `~/.local/node/bin/node --test test/*.test.mjs`.

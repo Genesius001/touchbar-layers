@@ -51,7 +51,7 @@ say files
 rm -rf "$RUNTIME.new" && mkdir -p "$RUNTIME.new/scripts" "$RUNTIME.new/config"
 cp -R "$ROOT/ai-quota.mjs" "$ROOT/lib" "$RUNTIME.new/"
 cp "$ROOT/config/settings.json" "$ROOT/config/profiles.json" "$RUNTIME.new/config/"
-cp "$ROOT"/scripts/{claude-probe.py,claude-statusline.mjs,claude-cli.sh,l10n.sh} "$RUNTIME.new/scripts/"
+cp "$ROOT"/scripts/{claude-statusline.mjs,claude-cli.sh,l10n.sh} "$RUNTIME.new/scripts/"
 cp "$ROOT/scripts/claude-statusline.mjs" "$SUPPORT/bin/"
 [ -f "$SUPPORT/settings.json" ] || cp "$ROOT/config/settings.json" "$SUPPORT/settings.json"
 # Свою раскладку не затираем: стандартную кладём, только если своей нет (или по --reset-profiles).
@@ -78,12 +78,12 @@ verify_agents() {
   fi
 }
 trap 't install_error >&2; start_agents' ERR
-AGENT_LIST="quota app claude-probe"  # если что-то сломается до шага 5, поднимем то, что было
+AGENT_LIST="quota app"  # если что-то сломается до шага 5, поднимем то, что было
 for a in app quota claude-probe; do launchctl bootout "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null || true; done
 rm -rf "$APP" "$RUNTIME"; mv "$APP.new" "$APP"; mv "$RUNTIME.new" "$RUNTIME"
 
 render() { sed -e "s#__NODE__#$NODE#g" -e "s#__DIR__#$RUNTIME#g" -e "s#__APP__#$APP#g" -e "s#__HOME__#$HOME#g" "$1" > "$2"; }
-for a in app quota claude-probe; do render "$ROOT/com.touchbarlayers.$a.plist" "$AGENTS/com.touchbarlayers.$a.plist"; done
+for a in app quota; do render "$ROOT/com.touchbarlayers.$a.plist" "$AGENTS/com.touchbarlayers.$a.plist"; done
 
 # 4. Миграция со старой версии: возвращаем настройки Touch Bar и убираем кнопки Fn, один раз.
 #    Приложение уже остановлено (шаг 3): при запуске оно переписывает эти настройки.
@@ -97,9 +97,8 @@ CL="$HOME/.local/bin/claude"
 if [ ! -e "$CL" ] || grep -q "touchbar-layers\|Claude Code, который уже лежит" "$CL" 2>/dev/null; then
   mkdir -p "$HOME/.local/bin"; cp "$ROOT/scripts/claude-cli.sh" "$CL"; chmod +x "$CL"
 fi
-# Необязательный шаг: если настройки Claude Code повреждены или строка состояния чужая, лимиты Claude
-# не собираем и фоновую проверку не включаем (иначе она тратила бы лимит впустую).
-AGENT_LIST="quota app"
+# Необязательный шаг: если настройки Claude Code повреждены или строка состояния чужая, её не трогаем:
+# лимиты Claude всё равно приходят из `claude -p /usage`.
 CLAUDE_RC=0
 /usr/bin/python3 -I - "$NODE" "$SUPPORT/bin/claude-statusline.mjs" <<'PY' || CLAUDE_RC=$?   # "||" keeps the ERR trap quiet; "set +e" does not
 import json, os, sys, shutil
@@ -116,11 +115,12 @@ elif cur != cmd:
     json.dump(d, open(p, 'w'), indent=2)
     sys.exit(4)
 PY
+rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist" # older versions checked Claude with a real request
 case $CLAUDE_RC in
-  0) AGENT_LIST="quota app claude-probe" ;;
-  4) AGENT_LIST="quota app claude-probe"; say status_ok ;;
-  3) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"; say status_busy ;;
-  *) rm -f "$AGENTS/com.touchbarlayers.claude-probe.plist"; say status_fail "~/.claude/settings.json" ;;
+  0) ;;
+  4) say status_ok ;;
+  3) say status_busy ;;
+  *) say status_fail "~/.claude/settings.json" ;;
 esac
 
 # 6. Запуск.

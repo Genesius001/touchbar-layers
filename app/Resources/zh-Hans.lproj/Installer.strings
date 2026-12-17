@@ -5,7 +5,7 @@
 "install_error" = "安装失败,正在重新启动后台进程";
 "restore" = "正在还原旧版本的触控栏设置和 Fn 按钮";
 "sudo_hint" = "要使触控栏设置生效,请运行:%s";
-"status_busy" = "Claude Code 已在使用其他状态行,已保持不变,因此 Claude 区块将为空。";
+"status_busy" = "Claude Code 已在使用其他状态行,已保持不变。";
 "status_ok" = "已连接 Claude Code 状态行";
 "status_fail" = "无法连接 Claude Code 状态行。请检查 %s。其余内容已安装。";
 "done" = "完成。请轻点功能栏中的 TBL。如果没有看到,请在“系统设置”>“键盘”>“触控栏设置”中打开“显示功能栏”。";

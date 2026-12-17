@@ -5,7 +5,7 @@
 "install_error" = "فشل التثبيت، جارٍ إعادة تشغيل عمليات الخلفية";
 "restore" = "جارٍ التراجع عن إعدادات Touch Bar وأزرار Fn الخاصة بالإصدار القديم";
 "sudo_hint" = "لتطبيق إعدادات Touch Bar، شغّل: %s";
-"status_busy" = "يستخدم Claude Code سطر حالة آخر بالفعل. لم يُغيَّر، لذا ستبقى خانة Claude فارغة.";
+"status_busy" = "يستخدم Claude Code سطر حالة آخر بالفعل. لم يُغيَّر.";
 "status_ok" = "تم توصيل سطر حالة Claude Code";
 "status_fail" = "تعذّر توصيل سطر حالة Claude Code. تحقّق من %s. تم تثبيت كل ما عدا ذلك.";
 "done" = "تم. اضغط على TBL في Control Strip. إذا لم يظهر، فشغّل خيار إظهار Control Strip في إعدادات النظام > لوحة المفاتيح > إعدادات Touch Bar.";

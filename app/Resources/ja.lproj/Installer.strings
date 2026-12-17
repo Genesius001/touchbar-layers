@@ -5,7 +5,7 @@
 "install_error" = "インストールに失敗しました。バックグラウンドプロセスを再起動しています";
 "restore" = "旧バージョンのTouch Bar設定とFnボタンを元に戻しています";
 "sudo_hint" = "Touch Bar設定を適用するには、次を実行してください:%s";
-"status_busy" = "Claude Codeはすでに別のステータスラインを使用しています。変更していないため、Claudeのタイルは空のままになります。";
+"status_busy" = "Claude Codeはすでに別のステータスラインを使用しています。変更していません。";
 "status_ok" = "Claude Codeのステータスラインを接続しました";
 "status_fail" = "Claude Codeのステータスラインを接続できませんでした。%s を確認してください。それ以外はインストール済みです。";
 "done" = "完了しました。Control StripのTBLをタップしてください。表示されない場合は、「システム設定」>「キーボード」>「Touch Bar設定」でControl Stripの表示をオンにしてください。";

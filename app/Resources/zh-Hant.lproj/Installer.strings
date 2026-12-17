@@ -5,7 +5,7 @@
 "install_error" = "安裝失敗,正在重新啟動背景程序";
 "restore" = "正在還原舊版本的觸控列設定和 Fn 按鈕";
 "sudo_hint" = "若要套用觸控列設定,請執行:%s";
-"status_busy" = "Claude Code 已使用其他狀態列,已保持不變,因此 Claude 區塊會是空的。";
+"status_busy" = "Claude Code 已使用其他狀態列,已保持不變。";
 "status_ok" = "已連接 Claude Code 狀態列";
 "status_fail" = "無法連接 Claude Code 狀態列。請檢查 %s。其餘項目已安裝。";
 "done" = "完成。請點一下功能列中的 TBL。如果沒有看到,請在「系統設定」>「鍵盤」>「觸控列設定」中開啟「顯示功能列」。";

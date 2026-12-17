@@ -5,7 +5,7 @@
 "install_error" = "Installationen misslyckades, startar om bakgrundsprocesserna";
 "restore" = "Återställer den gamla versionens Touch Bar-inställningar och Fn-knappar";
 "sudo_hint" = "Kör detta för att tillämpa Touch Bar-inställningarna: %s";
-"status_busy" = "Claude Code använder redan en annan statusrad. Den har inte ändrats, så Claude-rutan förblir tom.";
+"status_busy" = "Claude Code använder redan en annan statusrad. Den har inte ändrats.";
 "status_ok" = "Statusraden i Claude Code är ansluten";
 "status_fail" = "Det gick inte att ansluta statusraden i Claude Code. Kontrollera %s. Allt annat är installerat.";
 "done" = "Klart. Tryck på TBL i Control Strip. Om den saknas slår du på visning av Control Strip i Systeminställningar > Tangentbord > Touch Bar-inställningar.";
