@@ -93,13 +93,7 @@ Then, once:
 
 1. **Enable the Fn buttons.** System Settings → General → Login Items & Extensions → Extensions → Quick Actions → **Touch Bar**, tick the five buttons. macOS does not allow apps to do this for you.
    The installer registers the buttons itself, but macOS still requires this one manual tick for buttons it has not seen before. If a button is missing from the Fn menu, this is the place to check.
-2. **Set up Claude Code** (only for Claude limits). In Terminal run
-
-   ```bash
-   cd ~/Library/Application\ Support/touchbar-layers/probe && ~/.local/bin/claude
-   ```
-
-   sign in with your Claude subscription if asked, answer **Yes, I trust this folder** (it is an empty folder used only for the limit checks), then type `/exit`. TouchBar Layers never answers that prompt for you. Claude Code reports limits only for Claude Pro / Max subscriptions, and only after its first reply, so the Claude tile shows `N/A` until the first background check completes.
+2. **Sign in to Claude Code once** (only for Claude limits): run `~/.local/bin/claude` in Terminal, with a Claude Pro or Max subscription. Claude's limits show `N/A` until you have signed in.
 3. **Allow location** when macOS asks (only for local weather). Coordinates are rounded to 0.1° (about 11 km), saved locally, and sent in that rounded form to Open‑Meteo to fetch the forecast. Setting `"location": {"auto": false}` turns off location detection; the coordinates of the city you set in `settings.json` are then sent instead. To send nothing at all, remove the temperature and weather tiles from the Status layer.
 
 Running `install.sh` again updates everything in place. It keeps your own `profiles.json` and `settings.json` and your Fn checkboxes (as long as the button titles stay the same). Use `./scripts/install.sh --reset-profiles` to go back to the default layout.
@@ -124,12 +118,13 @@ Rollback restores your original Touch Bar and Fn settings (saved on first instal
    ai-quota.mjs (Node, every 5 min) ──► ~/Library/Caches/touchbar-layers/*.json ──► TouchBarLayers.app (Swift)
      • Codex: codex app-server                    ▲                                  draws the layer with the
      • BTC / FX / weather                         │                                  private Touch Bar API
-   claude-probe.py (every 10 min) ──► Claude Code ─┘ status line → rate_limits only
+     • Claude: claude -p /usage                  │
+   Claude Code (while you use it) ────────────────┘ status line → rate_limits only, between the checks
 ```
 
 - **Profile switching.** Each layer is an Automator Quick Action shown in the Fn menu. It writes the active profile to `state.json` and posts a Darwin notification; the app redraws instantly. System Controls and Native switch the stock Touch Bar presentation mode instead of drawing anything.
 - **Codex.** `ai-quota.mjs` talks to the local `codex app-server` over JSON‑RPC (`account/rateLimits/read`). The account id in the response is discarded.
-- **Claude.** Claude Code passes `rate_limits` (5‑hour and 7‑day, percent used and reset time) to its status line command. Every 10 minutes `claude-probe.py` opens Claude Code in a pseudo‑terminal, asks the smallest model for a one‑letter reply, and the status line script saves **only** those numbers. No tokens are read, stored or refreshed.
+- **Claude.** Every 5 minutes `ai-quota.mjs` runs `claude -p /usage`, which reports the whole account, including claude.ai and your other devices, and uses no tokens. It starts Claude Code without a window and exits; if its text cannot be read, the last known numbers stay. Between these checks, Claude Code passes `rate_limits` (5‑hour and 7‑day, percent used and reset time) to its status line command. The status line script saves **only** those numbers, so they update at once while you use Claude Code. TouchBar Layers reads and stores no sign-in tokens.
 - **Status data.** Crypto prices from Coinbase, exchange rates from open.er-api.com, weather from Open‑Meteo. All free, no API keys. Only the pairs that appear as tiles in your layout are requested.
 - **No flicker.** Tiles update in place; during a refresh the previous values stay until new ones arrive.
 
@@ -157,10 +152,10 @@ Rates and prices are `value` tiles. Put any pair in `source`:
 ## Privacy and costs, honestly
 
 - **Keychain is never touched.** Earlier designs read the Claude OAuth token; this project deliberately does not.
-- **Claude checks use your subscription.** Every check is a real one‑letter request to the smallest model, about 144 a day, which costs a tiny part of your Claude limit. Change `StartInterval` in `com.touchbarlayers.claude-probe.plist` to check less often, or remove that agent to turn Claude checks off.
+- **No prompts are sent to Claude.** The limits come from Claude Code's own `/usage` command and status line, so showing them uses none of your quota.
 - **Only official endpoints and local CLIs** for Codex and Claude.
 - **Weather needs a location.** With automatic location on (the default), your coordinates rounded to 0.1° are sent to Open‑Meteo; with it off, the coordinates of the city in `settings.json` are sent. Remove the weather tiles to send none. Market data requests (Coinbase, open.er-api.com) contain no personal data.
-- **Claude checks run only when the status line is ours.** If your Claude Code already has its own status line, the installer leaves it alone and does not start the background checks, so no limit is spent for nothing.
+- **An existing Claude Code status line is left alone.** The installer does not replace it. Claude's limits then update every 5 minutes.
 - Caches are written with mode `0600` and contain only percentages, reset times and public prices.
 
 ## Caveats
@@ -183,9 +178,9 @@ Project layout:
 
 ```
 app/Sources/        Swift app: private Touch Bar wrapper, layers, tiles
-ai-quota.mjs        collector daemon (Codex, Claude status line file, market data, weather)
+ai-quota.mjs        collector daemon (Codex, Claude, market data, weather)
 lib/                pure functions, covered by tests
-scripts/            install, uninstall, Quick Action generator, Claude probe and status line
+scripts/            install, uninstall, Quick Action generator, Claude Code status line
 config/             default profiles and settings
 ```
 
