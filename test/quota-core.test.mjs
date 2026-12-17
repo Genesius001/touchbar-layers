@@ -2,12 +2,22 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, colorFor,
+  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, claudeUsageText, colorFor,
   formatDuration, providerState, windowExpired, renderTile, nextBackoff, mayRequest,
   MIN_INTERVAL_MS, MAX_BACKOFF_MS,
 } from '../lib/quota-core.mjs';
 
 const NOW = Date.parse('2026-12-08T16:00:00Z');
+
+test('Claude: text of /usage, with reset times that have no year', () => {
+  const text = 'You are currently using your subscription\n\nCurrent session: 95% used · 3h 17m of 5h · resets Dec 17 at 5:10pm (Asia/Karachi)\nCurrent week (all models): 10% used · day 1 of 7 · resets Jan 2 at 12am (Asia/Karachi)\n\nLast 24h · 1609 requests\n  99%  Review sessions';
+  const { windows } = normalizeClaude(claudeUsageText(text, Date.parse('2026-12-17T10:00:00Z')));
+  assert.deepEqual(windows.map((w) => [w.label, w.remainingPercent]), [['5h', 5], ['7d', 90]]);
+  assert.equal(Date.parse(windows[0].resetsAt), new Date(2026, 11, 17, 17, 10).getTime());
+  assert.equal(Date.parse(windows[1].resetsAt), new Date(2027, 0, 2).getTime());
+  assert.equal(claudeUsageText('Current session: 0% used').five_hour.resets_at, null);
+  assert.deepEqual(claudeUsageText('Unknown command: /usage'), {});
+});
 
 test('window labels by duration', () => {
   assert.equal(windowLabel(300), '5h');
