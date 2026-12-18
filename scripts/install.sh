@@ -76,9 +76,26 @@ start_agents() {
   done
 }
 # Проверяем, что агенты действительно запущены: иначе сообщаем об ошибке и выходим с ненулевым кодом.
+# Загружен ещё не значит работает: процесс может падать при каждом запуске (например, приложение собрано
+# не для этого чипа), и launchd тогда держит его в «spawn scheduled». Долгоживущие агенты ждём до 5 с.
+# claude-probe запускается раз в 10 минут и сразу завершается, для него хватает проверки загрузки.
 verify_agents() {
-  local bad=""
-  for a in $AGENT_LIST; do launchctl print "gui/$UIDN/com.touchbarlayers.$a" >/dev/null 2>&1 || bad="$bad $a"; done
+  local bad="" a i s st
+  for a in $AGENT_LIST; do
+    st=""
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+      s="$(launchctl print "gui/$UIDN/com.touchbarlayers.$a" 2>/dev/null)" || break
+      [[ "$s" =~ state\ =\ ([a-z\ ]+) ]] && st="${BASH_REMATCH[1]}"  # первая строка state — состояние самой задачи
+      if [ "$a" = claude-probe ] || [ "$st" = running ]; then break; fi
+      sleep 0.5
+    done
+    if [ -z "$s" ]; then
+      bad="$bad $a"
+    elif [ "$a" != claude-probe ] && [ "$st" != running ]; then
+      bad="$bad $a"
+      if [[ "$s" =~ last\ exit\ code\ =\ ([0-9]+(:\ [A-Z_]+)?) ]]; then bad="$bad (launchd: last exit code ${BASH_REMATCH[1]})"; fi
+    fi
+  done
   if [ -n "$bad" ]; then
     echo "Ошибка: не запустились фоновые процессы:$bad. Журналы: ~/Library/Logs/touchbar-layers-*.log" >&2
     return 1
