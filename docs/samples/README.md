@@ -1,1 +1,1 @@
-Сюда кладутся только обезличенные образцы ответов (`*.sanitized.json`): без токенов, почты, id аккаунта и организации. Всё остальное в этой папке игнорируется git.
+Only anonymised response samples (`*.sanitized.json`) go here: no tokens, email, account ID or organization ID. Git ignores everything else in this folder.
