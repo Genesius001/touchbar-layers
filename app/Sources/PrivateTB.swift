@@ -1,6 +1,6 @@
-// Приватный API Touch Bar (тот же, что у MTMR и Pock). Проверяется в рантайме,
-// линковки с приватным фреймворком нет. Если Apple уберёт API, приложение
-// просто не нарисует панель, и Touch Bar останется штатным.
+// Private Touch Bar API (the same one MTMR and Pock use). Checked at runtime,
+// with no linking to the private framework. If Apple removes the API, the app
+// simply does not draw its bar, and the Touch Bar stays standard.
 
 import AppKit
 
@@ -18,7 +18,7 @@ enum PrivateTB {
         return method_getImplementation(m)
     }
 
-    // placement 1: панель без системного крестика (крестик закрывал её в обход приложения).
+    // placement 1: bar without the system close button (that button closed it behind the app's back).
     static func present(_ bar: NSTouchBar, placement: Int, trayId: String) {
         let sel = "presentSystemModalTouchBar:placement:systemTrayItemIdentifier:"
         guard let imp = classIMP(NSTouchBar.self, sel) else { return }
