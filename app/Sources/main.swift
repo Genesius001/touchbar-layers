@@ -281,10 +281,10 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         log("Fn modes set to workflows for app and fullControlStrip")
     }
 
-    // Выход: возвращаем пользователю его собственные настройки Touch Bar и Fn, сохранённые install.sh до первых изменений.
-    // Раньше здесь ставился режим "app", а это режим без Control Strip: после выхода пропадали яркость и громкость.
-    // Ключа в копии нет (или нет самой копии) — удаляем его, и macOS берёт своё значение по умолчанию (с Control Strip).
-    // При следующем запуске приложение снова включит меню слоёв по Fn (ensureFnSelectorInAllModes).
+    // On quit, give the user back their own Touch Bar and Fn settings, saved by install.sh before its first change.
+    // This used to set mode "app", the mode without the Control Strip, so brightness and volume disappeared after quitting.
+    // A key missing from the backup (or no backup at all) is removed, so macOS uses its own default (with the Control Strip).
+    // On the next launch the app turns the Fn layers menu on again (ensureFnSelectorInAllModes).
     func restoreUserSettings() {
         let backup = Paths.support.appendingPathComponent("backup/touchbar.agent.plist")
         let saved = (try? Data(contentsOf: backup))
