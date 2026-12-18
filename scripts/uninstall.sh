@@ -28,8 +28,8 @@ import os, plistlib, subprocess
 dry = os.environ['DRYFLAG'] == '1'; bk = os.environ['BK']
 if os.path.exists(bk):
     d = plistlib.load(open(bk, 'rb'))
-else:  # резервной копии нет: штатные значения macOS
-    d = {'PresentationModeGlobal': 'app', 'PresentationModeFnModes': {'app': 'fullControlStrip', 'fullControlStrip': 'app'}}
+else:  # резервной копии нет: удаляем оба ключа, и macOS берёт свои значения. Запись 'app' спрятала бы Control Strip.
+    d = {}
 def run(*cmd):
     print(('  [пробно] ' if dry else '  ') + ' '.join(cmd))
     if not dry: subprocess.run(cmd, stderr=subprocess.DEVNULL)

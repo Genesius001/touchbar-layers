@@ -281,6 +281,23 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
         log("Fn modes set to workflows for app and fullControlStrip")
     }
 
+    // Выход: возвращаем пользователю его собственные настройки Touch Bar и Fn, сохранённые install.sh до первых изменений.
+    // Раньше здесь ставился режим "app", а это режим без Control Strip: после выхода пропадали яркость и громкость.
+    // Ключа в копии нет (или нет самой копии) — удаляем его, и macOS берёт своё значение по умолчанию (с Control Strip).
+    // При следующем запуске приложение снова включит меню слоёв по Fn (ensureFnSelectorInAllModes).
+    func restoreUserSettings() {
+        let backup = Paths.support.appendingPathComponent("backup/touchbar.agent.plist")
+        let saved = (try? Data(contentsOf: backup))
+            .flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] } ?? [:]
+        for key in ["PresentationModeGlobal", "PresentationModeFnModes"] {
+            let value: CFPropertyList? = saved[key].map { $0 as AnyObject }
+            CFPreferencesSetAppValue(key as CFString, value, App.tbDomain)
+        }
+        CFPreferencesAppSynchronize(App.tbDomain)
+        restartControlStrip()
+        log("user Touch Bar settings restored")
+    }
+
     func restartControlStrip() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
@@ -338,10 +355,10 @@ final class App: NSObject, NSApplicationDelegate, NSTouchBarDelegate {
     }
 
     @objc func quit() {
-        setSystemMode("app")
         if let b = bar { PrivateTB.dismiss(b) }
         if let t = trayItem { PrivateTB.removeTrayItem(t) }
         PrivateTB.setControlStripPresence(App.trayId, false)
+        restoreUserSettings()
         NSApp.terminate(nil)
     }
 
