@@ -19,11 +19,13 @@ import path from 'node:path';
 import {
   normalizeClaude, claudeStatuslineToUsage, normalizeCodex, normalizeCodexBar, renderTile,
 } from './lib/quota-core.mjs';
+import { summarizeClaude, summarizeCodex, parseTail, sessionProviders } from './lib/progress.mjs';
 import { SOURCES, parseSource, marketNeeds, parseSpot, parseFxRate, parseWeather, mergeField } from './lib/monitor-core.mjs';
 
 const CACHE_DIR = path.join(os.homedir(), 'Library/Caches/touchbar-layers');
 const CACHE_FILE = path.join(CACHE_DIR, 'quota.json');
 const MONITOR_FILE = path.join(CACHE_DIR, 'monitor.json');
+const ACTIVITY_FILE = path.join(CACHE_DIR, 'activity.json');
 const CLAUDE_STATUSLINE_FILE = path.join(CACHE_DIR, 'claude-statusline.json');
 const SETTINGS_FILE = new URL('./config/settings.json', import.meta.url);
 const PROFILES_FILE = new URL('./config/profiles.json', import.meta.url);
@@ -218,6 +220,116 @@ async function collectMonitor() {
   return out;
 }
 
+// ---------- Live sessions (opt-in "sessions" tile) ----------
+// Runs only for providers that have a "sessions" tile in profiles.json; without one nothing is read.
+// A session is live when its transcript shows it mid-task (or waiting on the person), read by lib/progress.mjs.
+// Only short plain-words summaries are written to the cache, never commands, code or file contents.
+const RECENT_MS = 30 * 60_000;  // candidates: transcripts changed in the last 30 minutes
+const QUIET_MS = 120_000;       // mid-task, nothing running and silent this long: closed or crashed
+
+async function layoutProfiles() {
+  for (const f of [path.join(os.homedir(), 'Library/Application Support/touchbar-layers/profiles.json'), PROFILES_FILE]) {
+    try { return JSON.parse(await fs.readFile(f, 'utf8')).profiles ?? []; } catch {}
+  }
+  return [];
+}
+
+// Claude Code: ~/.claude/projects/<project>/<session>.jsonl (subagent transcripts live deeper and are skipped).
+async function claudeCandidates(now) {
+  const root = path.join(os.homedir(), '.claude/projects');
+  let dirs = [];
+  try { dirs = await fs.readdir(root); } catch { return []; }
+  // Skip this tool's own background Claude check (it runs in the touchbar-layers/probe folder).
+  dirs = dirs.filter((d) => !d.endsWith('touchbar-layers-probe'));
+  const out = [];
+  await Promise.all(dirs.map(async (d) => {
+    let names = [];
+    try { names = await fs.readdir(path.join(root, d)); } catch { return; }
+    await Promise.all(names.filter((f) => f.endsWith('.jsonl')).map(async (f) => {
+      const file = path.join(root, d, f);
+      try { if (now - (await fs.stat(file)).mtimeMs < RECENT_MS) out.push({ file }); } catch {}
+    }));
+  }));
+  return out;
+}
+
+// Codex: threads updated recently, from its own threads table (read-only). Old threads that are continued
+// keep writing to the rollout file in the folder of the day they started, so day folders are not scanned.
+async function codexCandidates(now) {
+  const db = path.join(os.homedir(), '.codex/state_5.sqlite');
+  if (!existsSync(db)) return [];
+  const q = `select rollout_path, coalesce(nullif(name,''), nullif(title,''), nullif(preview,''), 'Untitled session') from threads where archived = 0 and updated_at_ms > ${now - RECENT_MS};`;
+  const r = await run('/usr/bin/sqlite3', ['-readonly', '-separator', '\t', `file:${db}?mode=ro`, q], { timeout: 5000 });
+  if (r.code !== 0) return [];
+  return r.stdout.split('\n').filter(Boolean).map((l) => {
+    const [file, ...t] = l.split('\t');
+    return { file, title: t.join('\t').split('\n')[0] };
+  }).filter((c) => c.file && existsSync(c.file));
+}
+
+// Claude Code writes the session title as {"type":"custom-title","customTitle":"…"} on every turn.
+function claudeTitle(text) {
+  const ms = [...text.matchAll(/"customTitle":"((?:[^"\\]|\\.)*)"/g)];
+  try { return ms.length ? JSON.parse(`"${ms[ms.length - 1][1]}"`) : 'Untitled session'; } catch { return 'Untitled session'; }
+}
+
+// Summary of one transcript, re-read only when the file changed.
+const summaryCache = new Map();
+async function summarize(c, kind) {
+  try {
+    const st = await fs.stat(c.file);
+    const hit = summaryCache.get(c.file);
+    if (hit && hit.mtime === st.mtimeMs) return hit.value;
+    const len = Math.min(st.size, 2 * 1024 * 1024);
+    const fh = await fs.open(c.file, 'r');
+    const buf = Buffer.alloc(len);
+    try { await fh.read(buf, 0, len, st.size - len); } finally { await fh.close(); }
+    const text = buf.toString('utf8');
+    const lines = parseTail(text, len < st.size);
+    const value = {
+      id: path.basename(c.file, '.jsonl'),
+      name: kind === 'codex' ? c.title : claudeTitle(text),
+      ...(kind === 'codex' ? summarizeCodex(lines) : summarizeClaude(lines)),
+    };
+    summaryCache.set(c.file, { mtime: st.mtimeMs, value });
+    return value;
+  } catch { return null; }
+}
+
+async function liveSessions(kind, now) {
+  const cands = kind === 'codex' ? await codexCandidates(now) : await claudeCandidates(now);
+  const all = await Promise.all(cands.map((c) => summarize(c, kind)));
+  return all.filter((s) => {
+    if (!s || s.state === 'done') return false;
+    const quiet = now - (Date.parse(s.lastAt ?? '') || 0);
+    return !(s.state === 'working' && !s.openTool && quiet > QUIET_MS);
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+let lastActivity = '';
+async function writeActivity(providers) {
+  try {
+    if (!providers.size) {
+      // Tile removed: drop the cache so nothing about sessions stays on disk.
+      if (lastActivity !== 'off') { await fs.rm(ACTIVITY_FILE, { force: true }); summaryCache.clear(); lastActivity = 'off'; }
+      return;
+    }
+    const now = Date.now();
+    const out = { claude: 0, codex: 0, sessions: {} };
+    for (const k of providers) {
+      out.sessions[k] = await liveSessions(k, now);
+      out[k] = out.sessions[k].length;
+    }
+    const key = JSON.stringify(out);
+    if (key === lastActivity) return;
+    lastActivity = key;
+    await fs.mkdir(CACHE_DIR, { recursive: true });
+    const tmp = `${ACTIVITY_FILE}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify({ ...out, updatedAt: new Date().toISOString() }), { mode: 0o600 });
+    await fs.rename(tmp, ACTIVITY_FILE);
+  } catch (e) { console.error('sessions failed:', e?.message); }
+}
+
 // ---------- цикл ----------
 async function collect(args) {
   const now = Date.now();
@@ -276,11 +388,19 @@ async function main() {
   if (args.daemon) {
     // Полный опрос раз в interval; файл строки состояния Claude проверяем каждые 15 с (он локальный, сеть не нужна).
     let seen = await statuslineMtime();
+    // Live sessions refresh every 3 s, but only while a "sessions" tile exists (checked every 15 s).
+    let providers = sessionProviders(await layoutProfiles());
+    let tick = 0;
     for (;;) {
       try { await collect(args); } catch (e) { console.error(new Date().toISOString(), 'collect failed:', e?.message); }
       const until = Date.now() + args.interval * 1000;
       while (Date.now() < until) {
-        await new Promise((r) => setTimeout(r, 15_000));
+        await new Promise((r) => setTimeout(r, providers.size ? 3_000 : 15_000));
+        await writeActivity(providers);
+        if (providers.size && (tick = (tick + 1) % 5) !== 0) continue;
+        const before = providers.size;
+        providers = sessionProviders(await layoutProfiles());
+        if (before && !providers.size) await writeActivity(providers);  // tile removed: clean up right away
         const m = await statuslineMtime();
         if (args.claudeSource === 'statusline' && m !== seen) {
           seen = m;
