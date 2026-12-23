@@ -1,5 +1,5 @@
 #!/bin/bash
-# Сборка TouchBarLayers.app в build/. Только swiftc из Xcode, без зависимостей.
+# Builds TouchBarLayers.app into build/. Only swiftc from Xcode, no dependencies.
 #
 # The app is built for this Mac's chip, detected automatically:
 #   Apple Silicon → arm64, Intel → x86_64
