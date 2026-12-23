@@ -8,16 +8,15 @@
 //   node ai-quota.mjs --json                 show the cache
 //
 // Sources: --claude-source statusline|codexbar  --codex-source app-server|codexbar
-// Rules: never touch the Keychain or tokens. Claude data comes from the Claude Code status line
-// (scripts/claude-statusline.mjs writes only percentages and reset times).
-// The Claude endpoint is polled at most once every 5 minutes; after a 429 the pause doubles, up to an hour.
+// Rules: never touch the Keychain or tokens. Claude data comes from `claude -p /usage` (it uses none of the limit),
+// and between polls from the Claude Code status line (scripts/claude-statusline.mjs writes only percentages and reset times).
 
 import { execFile, spawn } from 'node:child_process';
 import { promises as fs, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  normalizeClaude, claudeStatuslineToUsage, normalizeCodex, normalizeCodexBar, renderTile,
+  normalizeClaude, claudeStatuslineToUsage, claudeUsageText, normalizeCodex, normalizeCodexBar, renderTile,
 } from './lib/quota-core.mjs';
 import { SOURCES, parseSource, marketNeeds, parseSpot, parseFxRate, parseWeather, mergeField } from './lib/monitor-core.mjs';
 
@@ -25,6 +24,8 @@ const CACHE_DIR = path.join(os.homedir(), 'Library/Caches/touchbar-layers');
 const CACHE_FILE = path.join(CACHE_DIR, 'quota.json');
 const MONITOR_FILE = path.join(CACHE_DIR, 'monitor.json');
 const CLAUDE_STATUSLINE_FILE = path.join(CACHE_DIR, 'claude-statusline.json');
+const CLAUDE_BIN = path.join(os.homedir(), '.local/bin/claude');
+const PROBE_DIR = path.join(os.homedir(), 'Library/Application Support/touchbar-layers/probe');
 const SETTINGS_FILE = new URL('./config/settings.json', import.meta.url);
 const PROFILES_FILE = new URL('./config/profiles.json', import.meta.url);
 const CODEX_FALLBACKS = [
@@ -75,11 +76,12 @@ function merge(prev, result, now) {
 }
 
 // ---------- helpers ----------
-function run(cmd, args, { timeout = 15000 } = {}) {
+function run(cmd, args, { timeout = 15000, cwd } = {}) {
   return new Promise((resolve) => {
-    execFile(cmd, args, { timeout, maxBuffer: 4 << 20, encoding: 'utf8' }, (err, stdout, stderr) => {
+    const p = execFile(cmd, args, { timeout, cwd, maxBuffer: 4 << 20, encoding: 'utf8' }, (err, stdout, stderr) => {
       resolve({ code: err ? (err.code ?? 1) : 0, killed: !!err?.killed, stdout, stderr });
     });
+    p.stdin?.end(); // claude -p waits for piped input otherwise
   });
 }
 
@@ -91,7 +93,21 @@ async function which(name) {
   return null;
 }
 
-// ---------- Claude: Claude Code status line (main source) ----------
+// ---------- Claude: `claude -p /usage`, the whole account (web, apps and other devices too), no tokens used ----------
+async function fetchClaudeUsage() {
+  const source = 'claude-usage';
+  const bin = existsSync(CLAUDE_BIN) ? CLAUDE_BIN : await which('claude');
+  if (!bin) return { ok: false, error: 'claude_not_found', source };
+  await fs.mkdir(PROBE_DIR, { recursive: true });
+  // An empty folder and no settings: no hooks, plugins or project files are loaded.
+  const r = await run(bin, ['-p', '/usage', '--setting-sources', '', '--no-session-persistence'], { timeout: 30_000, cwd: PROBE_DIR });
+  if (r.code !== 0) return { ok: false, error: 'no_answer', source };
+  const { windows } = normalizeClaude(claudeUsageText(r.stdout));
+  // Both windows or nothing: if the text changes and cannot be read, the last known numbers stay on the Touch Bar.
+  return windows.length === 2 ? { ok: true, windows, source } : { ok: false, error: 'unreadable_usage', source };
+}
+
+// ---------- Claude: Claude Code status line (between polls, and if /usage is unavailable) ----------
 // scripts/claude-statusline.mjs writes the file when Claude Code updates its status line.
 async function fetchClaudeStatusline() {
   let d;
@@ -229,7 +245,14 @@ async function collect(args) {
   if (want('claude')) {
     tasks.push((async () => {
       if (args.claudeSource === 'statusline') {
-        cache.providers.claude = merge(cache.providers.claude, await fetchClaudeStatusline(), now);
+        const prev = cache.providers.claude;
+        let r = args.statuslineOnly ? null : await fetchClaudeUsage();
+        if (!r?.ok) {
+          const s = await fetchClaudeStatusline();
+          // Never replace a newer number with an older status line.
+          if (!s.ok || !prev?.fetchedAt || Date.parse(s.fetchedAt) >= Date.parse(prev.fetchedAt)) r = s;
+        }
+        if (r) cache.providers.claude = merge(prev, r, now);
       } else if (args.claudeSource === 'codexbar') {
         cache.providers.claude = merge(cache.providers.claude, await fetchCodexBar('claude'), now);
       }
@@ -284,7 +307,8 @@ async function main() {
         const m = await statuslineMtime();
         if (args.claudeSource === 'statusline' && m !== seen) {
           seen = m;
-          try { await collect({ ...args, only: 'claude' }); } catch (e) { console.error('claude refresh failed:', e?.message); }
+          // Only the local status line file here: `claude -p /usage` starts Claude Code, so it runs once per interval.
+          try { await collect({ ...args, only: 'claude', statuslineOnly: true }); } catch (e) { console.error('claude refresh failed:', e?.message); }
         }
       }
     }
