@@ -130,6 +130,8 @@ final class QuotaView: NSStackView {
     let provider: String
     private var rows: [WindowView] = []
     private let na = NSTextField(labelWithString: "N/A")
+    // Shown instead of the numbers when the collector reports an expired sign-in.
+    private let signIn = NSTextField(labelWithString: "")
 
     init(provider: String) {
         self.provider = provider
@@ -139,12 +141,25 @@ final class QuotaView: NSStackView {
         alignment = .centerY
         na.font = .systemFont(ofSize: 15, weight: .semibold)
         na.textColor = .systemGray
+        signIn.font = .systemFont(ofSize: 15, weight: .semibold)
+        signIn.textColor = .systemOrange
+        signIn.stringValue = provider == "claude" ? "Sign in to Claude Code" : "Sign in to \(provider)"
     }
     required init?(coder: NSCoder) { fatalError() }
 
     func update(_ cache: QuotaCache?, now: Date = Date()) {
         let p = cache?.providers?[provider]
         let wins = p?.windows ?? []
+        if p?.error == "not_signed_in" {
+            if signIn.superview == nil {
+                rows.forEach { $0.removeFromSuperview() }
+                rows = []
+                na.removeFromSuperview()
+                addArrangedSubview(signIn)
+            }
+            return
+        }
+        if signIn.superview != nil { signIn.removeFromSuperview() }
         if wins.isEmpty {
             if rows.count > 0 || na.superview == nil {
                 rows.forEach { $0.removeFromSuperview() }

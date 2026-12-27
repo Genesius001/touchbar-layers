@@ -16,7 +16,7 @@ import { promises as fs, existsSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  normalizeClaude, claudeStatuslineToUsage, claudeUsageText, normalizeCodex, normalizeCodexBar, renderTile,
+  normalizeClaude, claudeStatuslineToUsage, claudeUsageText, claudeSignedOut, normalizeCodex, normalizeCodexBar, renderTile,
 } from './lib/quota-core.mjs';
 import { SOURCES, parseSource, marketNeeds, parseSpot, parseFxRate, parseWeather, mergeField } from './lib/monitor-core.mjs';
 
@@ -101,10 +101,15 @@ async function fetchClaudeUsage() {
   await fs.mkdir(PROBE_DIR, { recursive: true });
   // An empty folder and no settings: no hooks, plugins or project files are loaded.
   const r = await run(bin, ['-p', '/usage', '--setting-sources', '', '--no-session-persistence'], { timeout: 30_000, cwd: PROBE_DIR });
-  if (r.code !== 0) return { ok: false, error: 'no_answer', source };
   const { windows } = normalizeClaude(claudeUsageText(r.stdout));
   // Both windows or nothing: if the text changes and cannot be read, the last known numbers stay on the Touch Bar.
-  return windows.length === 2 ? { ok: true, windows, source } : { ok: false, error: 'unreadable_usage', source };
+  if (r.code === 0 && windows.length === 2) return { ok: true, windows, source };
+  // No limits: find out whether the Claude Code sign-in has expired, so the tile can say so.
+  let auth = null;
+  const a = await run(bin, ['auth', 'status'], { timeout: 15_000, cwd: PROBE_DIR });
+  try { auth = JSON.parse(a.stdout); } catch {}
+  if (claudeSignedOut(`${r.stdout}\n${r.stderr ?? ''}`, auth)) return { ok: false, error: 'not_signed_in', source };
+  return { ok: false, error: r.code !== 0 ? 'no_answer' : 'unreadable_usage', source };
 }
 
 // ---------- Claude: Claude Code status line (between polls, and if /usage is unavailable) ----------
@@ -249,8 +254,10 @@ async function collect(args) {
         let r = args.statuslineOnly ? null : await fetchClaudeUsage();
         if (!r?.ok) {
           const s = await fetchClaudeStatusline();
-          // Never replace a newer number with an older status line.
-          if (!s.ok || !prev?.fetchedAt || Date.parse(s.fetchedAt) >= Date.parse(prev.fetchedAt)) r = s;
+          // Use the status line only when it has newer numbers. A missing or unchanged status line must not
+          // replace the cache, or hide why /usage failed (for example, an expired sign-in).
+          if (s.ok && (!prev?.fetchedAt || Date.parse(s.fetchedAt) > Date.parse(prev.fetchedAt))) r = s;
+          else if (!r && !prev) r = s;
         }
         if (r) cache.providers.claude = merge(prev, r, now);
       } else if (args.claudeSource === 'codexbar') {
