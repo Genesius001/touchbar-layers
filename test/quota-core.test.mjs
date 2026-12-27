@@ -19,6 +19,14 @@ test('Claude: text of /usage, with reset times that have no year', () => {
   assert.deepEqual(claudeUsageText('Unknown command: /usage'), {});
 });
 
+test('Claude: text of /usage, with a year when the reset is in another year', () => {
+  const text = 'Current session: 4% used · 4h 46m of 5h · resets Dec 27 at 11:30pm (Asia/Karachi)\nCurrent week (all models): 7% used · day 2 of 7 · resets Jan 2, 2027 at 7am (Asia/Karachi)\nCurrent week (Fable): 10% used · resets Jan 2, 2027 at 7am (Asia/Karachi)';
+  const { windows } = normalizeClaude(claudeUsageText(text, Date.parse('2026-12-27T16:16:00Z')));
+  assert.deepEqual(windows.map((w) => [w.label, w.remainingPercent]), [['5h', 96], ['7d', 93]]);
+  assert.equal(Date.parse(windows[0].resetsAt), new Date(2026, 11, 27, 23, 30).getTime());
+  assert.equal(Date.parse(windows[1].resetsAt), new Date(2027, 0, 2, 7).getTime());
+});
+
 test('window labels by duration', () => {
   assert.equal(windowLabel(300), '5h');
   assert.equal(windowLabel(10080), '7d');
