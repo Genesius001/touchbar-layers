@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, claudeUsageText, colorFor,
+  windowLabel, normalizeCodex, normalizeClaude, normalizeCodexBar, claudeUsageText, claudeSignedOut, colorFor,
   formatDuration, providerState, windowExpired, renderTile, nextBackoff, mayRequest,
   MIN_INTERVAL_MS, MAX_BACKOFF_MS,
 } from '../lib/quota-core.mjs';
@@ -17,6 +17,25 @@ test('Claude: text of /usage, with reset times that have no year', () => {
   assert.equal(Date.parse(windows[1].resetsAt), new Date(2027, 0, 2).getTime());
   assert.equal(claudeUsageText('Current session: 0% used').five_hour.resets_at, null);
   assert.deepEqual(claudeUsageText('Unknown command: /usage'), {});
+});
+
+test('Claude: text of /usage, with a year when the reset is in another year', () => {
+  const text = 'Current session: 4% used · 4h 46m of 5h · resets Dec 27 at 11:30pm (Asia/Karachi)\nCurrent week (all models): 7% used · day 2 of 7 · resets Jan 2, 2027 at 7am (Asia/Karachi)\nCurrent week (Fable): 10% used · resets Jan 2, 2027 at 7am (Asia/Karachi)';
+  const { windows } = normalizeClaude(claudeUsageText(text, Date.parse('2026-12-27T16:16:00Z')));
+  assert.deepEqual(windows.map((w) => [w.label, w.remainingPercent]), [['5h', 96], ['7d', 93]]);
+  assert.equal(Date.parse(windows[0].resetsAt), new Date(2026, 11, 27, 23, 30).getTime());
+  assert.equal(Date.parse(windows[1].resetsAt), new Date(2027, 0, 2, 7).getTime());
+});
+
+test('Claude: an expired sign-in is told apart from an unreadable /usage', () => {
+  // What `claude -p /usage` printed on 2026-12-27 while the Claude Code sign-in had expired.
+  const signedOut = 'Estimated cost:        $0.0000\nTotal duration (API):  0s\nTotal duration (wall): 0s\nTotal code changes:    0 lines added, 0 lines removed\nUsage:                 0 input, 0 output, 0 cache read, 0 cache write\n';
+  assert.equal(claudeSignedOut(signedOut), true);
+  assert.deepEqual(normalizeClaude(claudeUsageText(signedOut)).windows, []);
+  assert.equal(claudeSignedOut('Your login expired. Sign in again to continue.'), true);
+  assert.equal(claudeSignedOut('', { loggedIn: false }), true);
+  assert.equal(claudeSignedOut('Current session: 4% used · resets Dec 27 at 11:30pm (Asia/Karachi)'), false);
+  assert.equal(claudeSignedOut('Something new that we cannot read', { loggedIn: true }), false);
 });
 
 test('window labels by duration', () => {
